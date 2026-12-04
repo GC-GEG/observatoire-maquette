@@ -240,7 +240,6 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
     <div class="tabs" role="tablist" id="ttabs">
       <button data-t="fam" class="on">Familles politiques</button>
       <button data-t="fil">Filiation des partis</button>
-      <button data-t="rnmap">Carte du RN</button>
     </div>
     <div id="tbody"></div>
     <div class="src"><span id="tsrc"></span></div>
@@ -656,7 +655,7 @@ function tRN() {
     svg.onmouseleave = () => tt.style.opacity = 0; };
   draw();
 }
-const tviews = { fam: tFam, fil: tFil, rnmap: tRN };
+const tviews = { fam: tFam, fil: tFil };
 $('ttabs').querySelectorAll('button').forEach(b => b.onclick = () => { $('ttabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); tviews[b.dataset.t](); });
 tFam();
 }
