@@ -24,7 +24,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .band h1{font:400 clamp(36px,5vw,48px)/1.05 var(--serif);margin:10px 0 14px;letter-spacing:-.01em}
 .band p{max-width:640px;margin:0 0 8px;font-size:15px;opacity:.95}
 .upd{margin:22px 0 -18px;font-size:12px;color:var(--fnt);text-align:right}
-.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:30px}
+.kpis{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:30px}
 .kpi{padding:16px 20px 18px;border-left:1px solid var(--rule)}
 .kpi:first-child{border-left:0;padding-left:0}
 .lab{font-size:12.5px;color:var(--mut);font-weight:600}
@@ -150,7 +150,7 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
 .om{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .om button{display:inline-flex;align-items:center;gap:6px;font:12.5px var(--sans);border:1px solid var(--rule);background:#fff;border-radius:4px;padding:5px 9px;cursor:pointer;color:var(--ink)}
 .om i{width:10px;height:10px;border-radius:2px}
-@media(max-width:860px){.grid,.mapgrid{grid-template-columns:minmax(0,1fr);gap:30px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.kg{grid-column:1/-1;order:3;border-left:0;padding-left:0;border-top:1px solid var(--rule)}.detail{position:static}}
+@media(max-width:860px){.grid,.mapgrid{grid-template-columns:minmax(0,1fr);gap:30px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.kg{grid-column:1/-1}.kpi:nth-child(2){border-left:0;padding-left:0}.kpi:nth-child(n+2){border-top:1px solid var(--rule)}.detail{position:static}}
 @media(max-width:520px){.fig{height:300px}.row{grid-template-columns:72px minmax(0,1fr) 58px;font-size:13.5px}.row .nm small{display:none}.kpi{padding:14px 12px}.big{white-space:normal}}
 
 .gchead{background:#fff;border-bottom:1px solid #ddd}
@@ -283,10 +283,11 @@ const jours = Math.round((new Date(2027, 3, 18) - today) / 864e5);
 const FC = {"asOf":"2026-11-30","sims":20000,"items":[["Arthaud","Nathalie Arthaud","#E32831",0.0001,0.0002],["Mélenchon","Jean-Luc Mélenchon","#C9242F",0.0882,0.6431],["Roussel","Fabien Roussel","#E4002B",0.0006,0.0016],["Ruffin","François Ruffin","#523C89",0.0005,0.0016],["Glucksmann","Raphaël Glucksmann","#E8738F",0.0933,0.1689],["Hollande","François Hollande","#E30040",0.0017,0.0027],["Philippe","Édouard Philippe","#2E9BD6",0.0517,0.0926],["Attal","Gabriel Attal","#D9A800",0.0043,0.008],["Villepin","Dominique de Villepin","#7A6FA8",0.0001,0.0003],["Lisnard","David Lisnard","#8C6D62",0.0504,0.0692],["Retailleau","Bruno Retailleau","#4A62B8",0.0114,0.0226],["Le Pen","Marine Le Pen","#0D3B66",0.6431,0.9059],["Bardella","Jordan Bardella","#3F6E9E",0.051,0.0738],["Zemmour","Éric Zemmour","#4B3B6E",0.0029,0.0072],["Dupont-Aignan","Nicolas Dupont-Aignan","#0087CD",0.001,0.0022]]};
 function gaugeSVG() {
   // political order left -> right; candidates under 1 % are merged into a grey "others" slice at their place
-  const big = FC.items.filter(c => c[3] >= 0.01), small = FC.items.filter(c => c[3] < 0.01);
+  const isO = c => c[3] < 0.01 || c[0] === 'Bardella';
+  const big = FC.items.filter(c => !isO(c)), small = FC.items.filter(isO);
   const pSmall = small.reduce((a, c) => a + c[3], 0);
   const segs = big.map(c => ({ k: c[0], n: c[1], col: c[2], p: c[3], r: c[4] }));
-  segs.splice(segs.findIndex(x => x.k === 'Le Pen'), 0, { k: '_o', n: 'Autres candidats', col: '#c9ced4', p: pSmall, r: null });
+  segs.push({ k: '_o', n: 'Autres candidats', col: '#c9ced4', p: pSmall, r: null, bard: (FC.items.find(c => c[0] === 'Bardella') || [])[3] });
   const tot = segs.reduce((a, c) => a + c.p, 0), gap = 1.6, span = 180 - gap * (segs.length - 1);
   const pt = (a, r) => [100 - r * Math.cos(a * Math.PI / 180), 100 - r * Math.sin(a * Math.PI / 180)];
   let a = 0, out = '', needle = 0;
@@ -307,8 +308,8 @@ const fcNext = GAU.segs.filter(c => c !== GAU.lead && c.k !== '_o').sort((x, y) 
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
 
 $('kpis').innerHTML = `
- <div class="kpi"><div class="lab">Présidentielle, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête, moyenne des sondages au ${dlab(PRES.trend.at(-1).d)}</div></div>
  <div class="kpi kg" style="position:relative"><div class="lab">Présidentielle 2027 : qui peut gagner ?</div><div class="gwrap"><div class="gauge" id="gauge">${GAU.html}</div><div class="gval">${pc(GAU.lead.p)}&nbsp;%<small>${esc(GAU.lead.k)}</small></div></div><div class="sub">de chances de victoire, devant ${pc(fcNext[0].p) === pc(fcNext[1].p) ? `${esc(fcNext[0].k)} et ${esc(fcNext[1].k)} (${pc(fcNext[0].p)}&nbsp;% chacun)` : fcNext.map(c => `${esc(c.k)} (${pc(c.p)}&nbsp;%)`).join(' et ')}</div><div class="tt" id="gtt"></div></div>
+ <div class="kpi"><div class="lab">Présidentielle, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête, moyenne des sondages au ${dlab(PRES.trend.at(-1).d)}</div></div>
  <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jours}</div><div class="sub">Présidentielle, 18 avril 2027</div></div>`;
 {
   const g = $('gauge'), tt = $('gtt'), ndl = g.querySelector('.ndl');
@@ -319,7 +320,7 @@ $('kpis').innerHTML = `
     if (!k) { tt.style.opacity = 0; return; }
     const c = GAU.segs.find(x => x.k === k), box = g.closest('.kpi').getBoundingClientRect();
     tt.innerHTML = c.k === '_o'
-      ? `<b>Autres candidats</b><div>Victoire, à eux tous<span>${pc(c.p)} %</span></div>`
+      ? `<b>Autres candidats</b><div>Victoire, à eux tous<span>${pc(c.p)} %</span></div>${c.bard ? `<div style="font-size:12px;color:var(--mut)">dont Bardella ${pc(c.bard)} %, si Le Pen ne se présente pas</div>` : ''}`
       : `<b>${esc(c.n)}</b><div><i style="background:${c.col}"></i>Victoire<span>${pc(c.p)} %</span></div><div><i style="background:transparent;border:1px solid ${c.col}"></i>Accès au second tour<span>${pc(c.r)} %</span></div>`;
     tt.innerHTML += `<div style="margin-top:6px;font-size:11.5px;color:var(--fnt)">${FC.sims.toLocaleString('fr-FR')} simulations, ${dlab(FC.asOf)}</div>`;
     tt.style.left = Math.min(e.clientX - box.left + 12, box.width - 200) + 'px';
