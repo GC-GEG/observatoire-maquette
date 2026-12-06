@@ -31,6 +31,16 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .big{font:400 clamp(26px,3vw,34px)/1.05 var(--serif);margin:8px 0 5px;white-space:nowrap}
 .big small{font:400 14px var(--sans);color:var(--mut);margin-left:6px}
 .sub{font-size:13px;color:var(--mut);line-height:1.4}
+.gwrap{display:flex;align-items:flex-end;gap:14px;margin:8px 0 6px}
+.gauge{position:relative;flex:none;width:118px}
+.gauge svg{display:block;width:100%;height:auto;overflow:visible}
+.gauge path.seg{cursor:pointer;transition:opacity .15s}
+.gauge.act path.seg{opacity:.3}.gauge path.seg.hl{opacity:1}
+.gauge .ndl{transform-origin:100px 100px;transform:rotate(-90deg);transition:transform 1.4s cubic-bezier(.3,1.35,.5,1)}
+.gval{font:400 clamp(26px,3vw,34px)/1 var(--serif);white-space:nowrap}
+@media(max-width:520px){.gwrap{gap:8px}.gauge{width:84px}.gval{font-size:24px}}
+.gval small{display:block;font:600 12.5px/1.3 var(--sans);color:var(--ink);margin-top:4px}
+.kpi .tt{min-width:190px}
 .up{color:var(--green)}.dn{color:var(--red)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;margin-top:36px}
 h2{font:400 30px/1.1 var(--serif);margin:0}
@@ -270,13 +280,55 @@ let pmode = 'pres';
 const firstOf = (S, k) => (S.trend.find(t => t.v[k] != null) || S.trend[0]).v[k];
 const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const jours = Math.round((new Date(2027, 3, 18) - today) / 864e5);
+const FC = {"asOf":"2026-11-30","sims":20000,"items":[["Arthaud","Nathalie Arthaud","#E32831",0.0001,0.0002],["Mélenchon","Jean-Luc Mélenchon","#C9242F",0.0882,0.6431],["Roussel","Fabien Roussel","#E4002B",0.0006,0.0016],["Ruffin","François Ruffin","#523C89",0.0005,0.0016],["Glucksmann","Raphaël Glucksmann","#E8738F",0.0933,0.1689],["Hollande","François Hollande","#E30040",0.0017,0.0027],["Philippe","Édouard Philippe","#2E9BD6",0.0517,0.0926],["Attal","Gabriel Attal","#D9A800",0.0043,0.008],["Villepin","Dominique de Villepin","#7A6FA8",0.0001,0.0003],["Lisnard","David Lisnard","#8C6D62",0.0504,0.0692],["Retailleau","Bruno Retailleau","#4A62B8",0.0114,0.0226],["Le Pen","Marine Le Pen","#0D3B66",0.6431,0.9059],["Bardella","Jordan Bardella","#3F6E9E",0.051,0.0738],["Zemmour","Éric Zemmour","#4B3B6E",0.0029,0.0072],["Dupont-Aignan","Nicolas Dupont-Aignan","#0087CD",0.001,0.0022]]};
+function gaugeSVG() {
+  // political order left -> right; candidates under 1 % are merged into a grey "others" slice at their place
+  const big = FC.items.filter(c => c[3] >= 0.01), small = FC.items.filter(c => c[3] < 0.01);
+  const pSmall = small.reduce((a, c) => a + c[3], 0);
+  const segs = big.map(c => ({ k: c[0], n: c[1], col: c[2], p: c[3], r: c[4] }));
+  segs.splice(segs.findIndex(x => x.k === 'Le Pen'), 0, { k: '_o', n: 'Autres candidats', col: '#c9ced4', p: pSmall, r: null });
+  const tot = segs.reduce((a, c) => a + c.p, 0), gap = 1.6, span = 180 - gap * (segs.length - 1);
+  const pt = (a, r) => [100 - r * Math.cos(a * Math.PI / 180), 100 - r * Math.sin(a * Math.PI / 180)];
+  let a = 0, out = '', needle = 0;
+  const lead = segs.reduce((m, c) => c.p > m.p ? c : m);
+  for (const c of segs) {
+    const w = c.p / tot * span, a1 = a + w, R = 92, r = 60, lg = w > 180 ? 1 : 0;
+    const [x0, y0] = pt(a, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a, r);
+    out += `<path class="seg" data-k="${esc(c.k)}" fill="${c.col}" d="M${x0.toFixed(2)},${y0.toFixed(2)}A${R},${R} 0 ${lg} 1 ${x1.toFixed(2)},${y1.toFixed(2)}L${x2.toFixed(2)},${y2.toFixed(2)}A${r},${r} 0 ${lg} 0 ${x3.toFixed(2)},${y3.toFixed(2)}Z"/>`;
+    if (c === lead) needle = a + w / 2;
+    a = a1 + gap;
+  }
+  const ticks = [0, 45, 90, 135, 180].map(t => { const [x0, y0] = pt(t, 95), [x1, y1] = pt(t, 99); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b9bec5" stroke-width="1"/>`; }).join('');
+  return { segs, lead, needle, html: `<svg viewBox="0 0 200 104" role="img" aria-label="${esc(lead.n)} : ${Math.round(lead.p * 100)} % de chances de victoire">${ticks}${out}<g class="ndl" data-a="${needle - 90}"><path d="M97.6,100 L100,16 L102.4,100Z" fill="var(--ink)" stroke="none"/></g><circle cx="100" cy="100" r="7" fill="#fff" stroke="var(--ink)" stroke-width="3.5"/></svg>` };
+}
+const GAU = gaugeSVG();
+const pc = x => x >= 0.995 ? '> 99' : x < 0.01 ? '< 1' : Math.round(x * 100);
+const fcNext = GAU.segs.filter(c => c !== GAU.lead && c.k !== '_o').sort((x, y) => y.p - x.p).slice(0, 2);
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
 
 $('kpis').innerHTML = `
  <div class="kpi"><div class="lab">Présidentielle, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête, moyenne des sondages au ${dlab(PRES.trend.at(-1).d)}</div></div>
  <div class="kpi"><div class="lab">Assemblée nationale</div><div class="big">${D.parl.t}<small>sièges</small></div><div class="sub">Aucune majorité absolue (${D.parl.m}). Premier groupe : ${esc(g0[0])} (${g0[1]})</div></div>
- <div class="kpi"><div class="lab">Gouvernement</div><div class="big" style="font-size:clamp(21px,2.3vw,26px)">${esc(hog[1])}</div><div class="sub">${esc(hog[2])}, depuis le ${dlab(hog[5])}</div></div>
+ <div class="kpi" style="position:relative"><div class="lab">Présidentielle, qui peut gagner ?</div><div class="gwrap"><div class="gauge" id="gauge">${GAU.html}</div><div class="gval">${pc(GAU.lead.p)}&nbsp;%<small>${esc(GAU.lead.k)}</small></div></div><div class="sub">de chances de victoire, devant ${pc(fcNext[0].p) === pc(fcNext[1].p) ? `${esc(fcNext[0].k)} et ${esc(fcNext[1].k)} (${pc(fcNext[0].p)}&nbsp;% chacun)` : fcNext.map(c => `${esc(c.k)} (${pc(c.p)}&nbsp;%)`).join(' et ')}</div><div class="tt" id="gtt"></div></div>
  <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jours}</div><div class="sub">Présidentielle, 18 avril 2027</div></div>`;
+{
+  const g = $('gauge'), tt = $('gtt'), ndl = g.querySelector('.ndl');
+  requestAnimationFrame(() => requestAnimationFrame(() => { ndl.style.transform = `rotate(${ndl.dataset.a}deg)`; }));
+  g.addEventListener('pointermove', e => {
+    const k = e.target.dataset && e.target.dataset.k;
+    g.classList.toggle('act', !!k); g.querySelectorAll('path.seg').forEach(p => p.classList.toggle('hl', p.dataset.k === k));
+    if (!k) { tt.style.opacity = 0; return; }
+    const c = GAU.segs.find(x => x.k === k), box = g.closest('.kpi').getBoundingClientRect();
+    tt.innerHTML = c.k === '_o'
+      ? `<b>Autres candidats</b><div>Victoire, à eux tous<span>${pc(c.p)} %</span></div>`
+      : `<b>${esc(c.n)}</b><div><i style="background:${c.col}"></i>Victoire<span>${pc(c.p)} %</span></div><div><i style="background:transparent;border:1px solid ${c.col}"></i>Accès au second tour<span>${pc(c.r)} %</span></div>`;
+    tt.innerHTML += `<div style="margin-top:6px;font-size:11.5px;color:var(--fnt)">${FC.sims.toLocaleString('fr-FR')} simulations, ${dlab(FC.asOf)}</div>`;
+    tt.style.left = Math.min(e.clientX - box.left + 12, box.width - 200) + 'px';
+    tt.style.top = (e.clientY - box.top + 14) + 'px';
+    tt.style.opacity = 1;
+  });
+  g.addEventListener('pointerleave', () => { tt.style.opacity = 0; g.classList.remove('act'); g.querySelectorAll('path.seg').forEach(p => p.classList.remove('hl')); });
+}
 $('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} · groupe PE ${esc(ep)}</div></div></div>`).join('');
 
 const body = $('body'), src = $('src');
