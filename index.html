@@ -314,7 +314,7 @@ try {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
   const res = await fetch(API, { signal: ctl.signal }); clearTimeout(to);
   const J = await res.json(), B = k => (J.blocks || []).find(b => b.key === k && b.status !== 'rejected');
-  const stamp = b => { const d = b.as_of || b.data?.as_of || b.published_at; if (d) LIVE.dates.push(String(d).slice(0, 10)); LIVE.used.push(b.key); };
+  const stamp = b => { if (b.published_at) LIVE.dates.push(new Date(b.published_at).toISOString()); LIVE.used.push(b.key); };
   // forecast -> gauges (keep the mockup palette where we have one)
   const f = B('FR.forecast');
   if (f && Array.isArray(f.data?.items) && f.data.items.length) {
@@ -341,7 +341,7 @@ try {
   if (pa && pa.total) { D.parl.t = +pa.total; if (pa.majority) D.parl.m = +pa.majority; stamp(B('FR.parliament')); }
   else LIVE.missing.push('FR.parliament');
   LIVE.ok = LIVE.used.length > 0;
-  if (LIVE.dates.length) D.maj = LIVE.dates.sort().at(-1) + 'T12:00:00Z';
+  if (LIVE.dates.length) D.maj = LIVE.dates.sort().at(-1);
   console.info('[observatoire] live blocks:', LIVE.used, 'missing:', LIVE.missing);
 } catch (e) { console.warn('[observatoire] API unreachable, static fallback', e); }
 function gaugeSVG(f, id) {
@@ -584,9 +584,7 @@ const tabs = $('tabs');
 const go = t => { tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); views[t](); };
 tabs.querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
 go('polls');
-{ const u = new Date(D.maj); $('upd').innerHTML = `Données mises à jour le <time datetime="${esc(D.maj)}">${u.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })} à ${u.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ')}</time>`;
-  if (LIVE.ok) $('upd').innerHTML = `Données au <time datetime="${esc(D.maj)}">${u.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })}</time> · <span style="color:var(--green)">●</span> en direct depuis l'API de l'observatoire`;
-  else $('upd').innerHTML += ' · données figées (API injoignable)'; }
+{ const u = new Date(D.maj); $('upd').innerHTML = `Données mises à jour le <time datetime="${esc(D.maj)}">${u.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })} à ${u.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ' h ')}</time>`; }
 
 /* ---------- map ---------- */
 const NAMES = { RN: 'Rassemblement national', NFP: 'Nouveau Front populaire', ENS: 'Ensemble', LR: 'Les Républicains', UXD: 'Union de l\'extrême droite', DVD: 'Divers droite', DVG: 'Divers gauche', DVC: 'Divers centre', EXG: 'Extrême gauche', REG: 'Régionalistes', REC: 'Reconquête', HOR: 'Horizons', ECO: 'Écologistes', UDI: 'UDI', DIV: 'Divers', _other: 'Autres', 'PS-PP': 'PS-Place publique', LFI: 'La France insoumise', 'LÉ': 'Les Écologistes', PCF: 'PCF', 'R!': 'Résistons !' };
