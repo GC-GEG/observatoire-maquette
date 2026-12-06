@@ -24,14 +24,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .band h1{font:400 clamp(36px,5vw,48px)/1.05 var(--serif);margin:10px 0 14px;letter-spacing:-.01em}
 .band p{max-width:640px;margin:0 0 8px;font-size:15px;opacity:.95}
 .upd{margin:22px 0 -18px;font-size:12px;color:var(--fnt);text-align:right}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:30px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:36px}
 .kpi{padding:16px 20px 18px;border-left:1px solid var(--rule)}
 .kpi:first-child{border-left:0;padding-left:0}
 .lab{font-size:12.5px;color:var(--mut);font-weight:600}
 .big{font:400 clamp(26px,3vw,34px)/1.05 var(--serif);margin:8px 0 5px;white-space:nowrap}
 .big small{font:400 14px var(--sans);color:var(--mut);margin-left:6px}
 .sub{font-size:13px;color:var(--mut);line-height:1.4}
-.fcmod{position:relative;margin-top:40px}
+.fcmod{position:relative;margin-top:28px;border-top:1px solid var(--ink);padding-top:18px}
 .hero{max-width:520px;margin:18px auto 6px;text-align:center}
 .hero svg{display:block;width:100%;height:auto;overflow:visible}
 .hero .hndl{transform-origin:150px 130px;transform:rotate(-90deg);transition:transform 1.6s cubic-bezier(.3,1.35,.5,1)}
@@ -220,8 +220,8 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
 
 <main class="wrap">
   <p class="upd" id="upd"></p>
-  <div class="kpis" id="kpis"></div>
   <section class="fcmod" id="fcmod"></section>
+  <div class="kpis" id="kpis"></div>
   <div class="grid">
     <section>
       <h2>Le rapport de force</h2>
@@ -371,8 +371,9 @@ const runner = GR.segs.filter(c => c !== GR.lead && c.k !== '_o').sort((x, y) =>
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
 
 $('kpis').innerHTML = `
- <div class="kpi"><div class="lab">Présidentielle, chances de victoire</div><div class="big" style="color:#0D3B66">${pc(GW.lead.p)}&nbsp;%</div><div class="sub">${esc(GW.lead.n)}, selon le modèle de l'observatoire</div></div>
+
  <div class="kpi"><div class="lab">Intentions de vote, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête dans la moyenne des sondages</div></div>
+ <div class="kpi"><div class="lab">Assemblée nationale</div><div class="big">${D.parl.t}<small>sièges</small></div><div class="sub">Aucune majorité absolue (${D.parl.m}). Premier groupe : ${esc(g0[0])} (${g0[1]})</div></div>
  <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jours}</div><div class="sub">Présidentielle, 18 avril 2027</div></div>`;
 $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
   <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin.</p>
