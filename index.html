@@ -35,10 +35,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .fcmod .dek{margin:6px 0 0}
 .fcgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 44px;align-items:center;margin-top:14px}
 .fcgrid .glg{grid-template-columns:minmax(0,1fr) auto auto;gap:7px 22px;font-size:13.5px;margin:0}
-.fcgrid .glg>span{white-space:nowrap}.fcgrid .glg .h{font-size:12px;color:var(--fnt);cursor:default}.fcgrid .glg .n{justify-content:flex-end}
+.fcgrid .glg>span{white-space:nowrap}.glg .sel{color:var(--ink);font-weight:600}.glg span.sel i{outline:2px solid var(--ink);outline-offset:1px}.fcgrid .glg .h{font-size:12px;color:var(--fnt);cursor:default}.fcgrid .glg .n{justify-content:flex-end}
 .gpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:0}
 .gcol{text-align:center}
-.gcol h4{margin:0 0 6px;font:600 13px/1.3 var(--sans);color:var(--ink);white-space:nowrap}
+.gcol h4{margin:0 0 16px;font:600 13px/1.3 var(--sans);color:var(--ink);white-space:nowrap}
 .gauge{position:relative;width:100%;max-width:230px;margin:0 auto}
 .gauge svg{display:block;width:100%;height:auto;overflow:visible}
 .gauge path.seg{cursor:pointer;transition:opacity .15s}
@@ -319,6 +319,26 @@ function gaugeSVG(f, id) {
   return { segs, lead, html: `<div class="gauge" id="${id}"><svg viewBox="0 0 200 104" role="img" aria-label="${esc(lead.n)} : ${Math.round(lead.p * 100)} %">${ticks}${out}<g class="ndl" data-a="${needle - 90}"><path d="M97.6,100 L100,16 L102.4,100Z" fill="var(--ink)" stroke="none"/></g><circle cx="100" cy="100" r="7" fill="#fff" stroke="var(--ink)" stroke-width="3.5"/></svg></div>` };
 }
 const GW = gaugeSVG(3, 'gaugeW'), GR = gaugeSVG(4, 'gaugeR');
+// second-round gauge: one candidate on a 0-100 % scale; default = favourite, switch by clicking a name
+const RO = (() => {
+  const pt = (a, r) => [100 - r * Math.cos(a * Math.PI / 180), 100 - r * Math.sin(a * Math.PI / 180)];
+  const arc = (a0, a1) => { const R = 92, r = 60, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r); return `M${x0},${y0}A${R},${R} 0 0 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 0 0 ${x3},${y3}Z`; };
+  const ticks = [0, 45, 90, 135, 180].map(t => { const [x0, y0] = pt(t, 95), [x1, y1] = pt(t, 99); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b9bec5" stroke-width="1"/>`; }).join('');
+  const lab = (t, txt, anchor) => { const [x, y] = pt(t, 104); return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="8.5" fill="#8e949c" stroke="none">${txt}</text>`; };
+  const html = `<div class="gauge" id="gaugeR"><svg viewBox="0 0 200 104" role="img" aria-label="Chances d'accès au second tour">${ticks}${lab(90, '50 %', 'middle')}<path d="${arc(0, 180)}" fill="#e6e9ed"/><path id="rfill" d=""/><g id="rndl"><path d="M97.6,100 L100,16 L102.4,100Z" fill="var(--ink)" stroke="none"/></g><circle cx="100" cy="100" r="7" fill="#fff" stroke="var(--ink)" stroke-width="3.5"/></svg></div>`;
+  let cur = 0, raf = 0;
+  const draw = (v, col) => { const a = Math.max(0.01, v * 180); const f = document.getElementById('rfill'); f.setAttribute('d', arc(0, a)); f.setAttribute('fill', col); document.getElementById('rndl').setAttribute('transform', `rotate(${a - 90} 100 100)`); };
+  const set = (k, instant) => {
+    const c = GR.segs.find(x => x.k === k); if (!c || k === '_o') return;
+    const from = cur, to = c.p, t0 = performance.now(), D = instant ? 0 : 1100;
+    document.getElementById('rval').innerHTML = `${pc(to)}&nbsp;%<small>${esc(c.k)}</small>`;
+    document.querySelectorAll('#glg [data-k]').forEach(e => e.classList.toggle('sel', e.dataset.k === k));
+    cancelAnimationFrame(raf);
+    const step = now => { const u = D ? Math.min(1, (now - t0) / D) : 1, e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); cur = Math.min(1, Math.max(0, from + (to - from) * e)); draw(cur, c.col); if (u < 1) raf = requestAnimationFrame(step); else { cur = to; draw(to, c.col); } };
+    raf = requestAnimationFrame(step);
+  };
+  return { html, set };
+})();
 const pc = x => x >= 0.995 ? '> 99' : x < 0.01 ? '< 1' : Math.round(x * 100);
 const runner = GR.segs.filter(c => c !== GR.lead && c.k !== '_o').sort((x, y) => y.p - x.p)[0];
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
@@ -328,8 +348,8 @@ $('kpis').innerHTML = `
  <div class="kpi"><div class="lab">Intentions de vote, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête dans la moyenne des sondages</div></div>
  <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jours}</div><div class="sub">Présidentielle, 18 avril 2027</div></div>`;
 $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
-  <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin. Deux candidats accèdent au second tour : la seconde jauge totalise donc 200&nbsp;%.</p>
-  <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances de victoire</h4>${GW.html}<div class="gval">${pc(GW.lead.p)}&nbsp;%<small>${esc(GW.lead.k)}</small></div></div><div class="gcol"><h4>Chances d'accès au second tour</h4>${GR.html}<div class="gval">${pc(GR.lead.p)}&nbsp;%<small>${esc(GR.lead.k)}</small></div></div></div>
+  <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin. Choisissez un candidat dans la liste pour voir ses chances d'accès au second tour.</p>
+  <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances de victoire</h4>${GW.html}<div class="gval">${pc(GW.lead.p)}&nbsp;%<small>${esc(GW.lead.k)}</small></div></div><div class="gcol"><h4>Chances d'accès au second tour</h4>${RO.html}<div class="gval" id="rval"></div></div></div>
   <div class="glg" id="glg"><span class="h"></span><span class="h n">victoire</span><span class="h n">2d tour</span>${GW.segs.filter(c => c.k !== '_o').sort((x, y) => y.w - x.w).concat(GW.segs.filter(c => c.k === '_o')).map(c => `<span data-k="${esc(c.k)}"><i style="background:${c.col}"></i>${c.k === '_o' ? 'Autres candidats' : esc(c.n)}</span><span class="n" data-k="${esc(c.k)}"><b>${pc(c.w)}&nbsp;%</b></span><span class="n" data-k="${esc(c.k)}"><b>${pc(GR.segs.find(x => x.k === c.k).p)}&nbsp;%</b></span>`).join('')}</div></div>
   <div class="gsig"><b>Le Grand Continent</b> · Observatoire électoral · modèle au ${dlab(FC.asOf)}</div><div class="tt" id="gtt"></div>`;
 {
@@ -348,6 +368,8 @@ $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
     tt.style.opacity = 1;
   };
   [pair, lg].forEach(el => { el.addEventListener('pointermove', hov); el.addEventListener('pointerdown', hov); el.addEventListener('pointerleave', clear); });
+  [pair.querySelector('#gaugeW'), lg].forEach(el => el.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) RO.set(t.dataset.k); }));
+  RO.set(GR.lead.k);
 }
 $('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} · groupe PE ${esc(ep)}</div></div></div>`).join('');
 
