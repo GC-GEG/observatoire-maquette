@@ -265,7 +265,7 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
       </div>
       <div class="detail" id="detail"></div>
     </div>
-    <div class="src"><span>Source : ministère de l'Intérieur ; BLUE_DB (GEG) · premier tour</span></div>
+    <div class="src"><span>Source : ministère de l'Intérieur ; BLUE_DB (GEG) – premier tour</span></div>
   </section>
   <section class="trsec">
     <h2>Trajectoires</h2>
@@ -421,7 +421,7 @@ $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
   <h3 class="fcsub">Tous les candidats</h3><p class="dek" style="margin-top:4px">Choisissez un candidat pour voir ses chances de victoire et d'accès au second tour.</p>
   <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances de victoire</h4>${RW.html}<div class="gval" id="wval"></div></div><div class="gcol"><h4>Chances d'accès au second tour</h4>${RO.html}<div class="gval" id="rval"></div></div></div>
   <div class="glg" id="glg"><span class="h"></span><span class="h n">victoire</span><span class="h n">2d tour</span>${GW.segs.filter(c => c.k !== '_o').sort((x, y) => y.w - x.w).concat(GW.segs.filter(c => c.k === '_o')).map(c => `<span data-k="${esc(c.k)}"><i style="background:${c.col}"></i>${c.k === '_o' ? 'Autres candidats' : esc(c.n)}</span><span class="n" data-k="${esc(c.k)}"><b>${pc(c.w)}&nbsp;%</b></span><span class="n" data-k="${esc(c.k)}"><b>${pc(GR.segs.find(x => x.k === c.k).p)}&nbsp;%</b></span>`).join('')}</div></div>
-  <div class="gsig"><b>Le Grand Continent</b> · Observatoire électoral · modèle au ${dlab(FC.asOf)}</div><div class="tt" id="gtt"></div>`;
+  <div class="gsig"><b>Le Grand Continent</b> – Observatoire électoral – modèle au ${dlab(FC.asOf)}</div><div class="tt" id="gtt"></div>`;
 {
   const pair = $('gpair'), lg = $('glg'), tt = $('gtt');
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#fcmod .ndl, #fcmod .hndl').forEach(n => { n.style.transform = `rotate(${n.dataset.a}deg)`; })));
@@ -441,7 +441,7 @@ $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
   lg.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) { RW.set(t.dataset.k); RO.set(t.dataset.k); } });
   RW.set(GW.lead.k); RO.set(GW.lead.k);
 }
-$('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} · groupe PE ${esc(ep)}</div></div></div>`).join('');
+$('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} – groupe PE ${esc(ep)}</div></div></div>`).join('');
 
 const body = $('body'), src = $('src');
 let ro = null;
@@ -453,14 +453,14 @@ function viewPolls() {
   const reading = pmode === 'pres'
     ? `Au premier tour, ${esc(plab(lead))} arrive en tête avec ${fmt(last[lead])}&nbsp;% en moyenne, devant ${esc(plab(ranked[1]))} (${fmt(last[ranked[1]])}&nbsp;%) et ${esc(plab(ranked[2]))} (${fmt(last[ranked[2]])}&nbsp;%). Chaque institut teste plusieurs hypothèses de candidatures : un point est la médiane d'un candidat sur les hypothèses où Marine Le Pen est candidate.`
     : `Selon la moyenne des sondages, le ${esc(plab(lead))} est en tête avec ${fmt(last[lead])}&nbsp;%, devant le NFP (${fmt(last.NFP)}&nbsp;%) et Ensemble (${fmt(last.ENS)}&nbsp;%). Le RN gagne ${fmt(last[lead] - firstOf(S, lead))} points sur la période.`;
-  body.innerHTML = `<div class="seg" id="pseg" style="margin-bottom:12px"><button data-m="pres">Présidentielle 2027 · 1er tour</button><button data-m="leg">Législatives</button></div>
+  body.innerHTML = `<div class="seg" id="pseg" style="margin-bottom:12px"><button data-m="pres">Présidentielle 2027 – 1er tour</button><button data-m="leg">Législatives</button></div>
    <p class="dek">Moyenne des sondages, un point par sondage. Survolez la courbe pour lire les valeurs.</p>
    ${pmode === 'leg' ? `<div class="pill">Aucun sondage législatif publié depuis le ${dlab(polls.at(-1).d)}</div>` : ''}
    <div class="fig" id="pf"><svg></svg><div class="tt" id="ptt"></div></div>
    <p class="reading">${reading}</p>`;
   $('pseg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.m === pmode); b.onclick = () => { pmode = b.dataset.m; viewPolls(); }; });
   const firms = [...new Set(polls.map(p => p.p))].slice(-6).join(', ');
-  src.textContent = `Source : instituts de sondage (${firms}…) · Le Grand Continent`;
+  src.textContent = `Source : instituts de sondage (${firms}…) – Le Grand Continent`;
   const fig = $('pf'), svg = fig.querySelector('svg'), tt = $('ptt');
   sized(fig, (W, H) => {
     const lab = W < 520 ? pshort : plab;
@@ -521,7 +521,7 @@ function viewParl() {
     <div class="fig" id="hf" style="height:auto;aspect-ratio:2/1.06;max-height:420px"><svg></svg><div class="tt" id="htt"></div></div>
     <div class="tools"><button id="hreset">Réinitialiser (socle commun)</button><button id="hclear">Tout désélectionner</button></div>
     <div class="chips" id="chips"></div><div class="maj" id="maj"></div><div class="bar"><i id="mbar"></i><em style="left:${maj / total * 100}%"></em></div>`;
-  src.textContent = 'Source : Assemblée nationale ; Union interparlementaire · Le Grand Continent';
+  src.textContent = 'Source : Assemblée nationale ; Union interparlementaire – Le Grand Continent';
   const fig = $('hf'), svg = fig.querySelector('svg'), tt = $('htt');
   const byId = Object.fromEntries(G.map(g => [g[0], g]));
   const toggle = id => { sel.has(id) ? sel.delete(id) : sel.add(id); paint(); };
@@ -539,7 +539,7 @@ function viewParl() {
     svg.querySelectorAll('circle').forEach(c => c.setAttribute('opacity', sel.has(c.dataset.g) ? 1 : .22));
     const seats = G.filter(g => sel.has(g[0])).reduce((a, g) => a + g[1], 0);
     $('chips').innerHTML = G.map(g => `<button class="chip ${sel.has(g[0]) ? 'on' : ''}" data-g="${esc(g[0])}"><i style="background:${esc(g[2])}"></i>${esc(g[0])} <em>${g[1]}</em></button>`).join('');
-    $('maj').innerHTML = `Coalition sélectionnée : <b>${seats} sièges</b> · ` + (seats >= maj ? '<span class="up">majorité absolue atteinte</span>' : `<span class="dn">il manque&nbsp;${maj - seats} sièges</span>`);
+    $('maj').innerHTML = `Coalition sélectionnée : <b>${seats} sièges</b> – ` + (seats >= maj ? '<span class="up">majorité absolue atteinte</span>' : `<span class="dn">il manque&nbsp;${maj - seats} sièges</span>`);
     $('mbar').style.width = (seats / total * 100) + '%';
     $('chips').querySelectorAll('.chip').forEach(c => {
       c.onclick = () => toggle(c.dataset.g);
@@ -575,7 +575,7 @@ function viewParties() {
    <tr><td><i style="background:${esc(p[2])}"></i><b>${esc(p[0])}</b> ${esc(p[1])}${p[8] ? `<small>${esc(p[8])}</small>` : ''}</td>
    <td class="hm fam">${esc(p[3])}</td><td>${esc(p[4])}</td><td class="n">${p[6] ? `${p[6]} <small>${esc(p[5])}</small>` : '—'}</td>
    <td class="n">${p[7] != null ? fmt(p[7]) + ' %' : '<small>—</small>'}</td></tr>`).join('')}</tbody></table>`;
-  src.textContent = 'Source : BLUE_DB (GEG) ; Assemblée nationale ; ministère de l\'Intérieur · Le Grand Continent';
+  src.textContent = 'Source : BLUE_DB (GEG) ; Assemblée nationale ; ministère de l\'Intérieur – Le Grand Continent';
 }
 
 function viewBars(rows, dek, prev, source) {
@@ -590,8 +590,8 @@ function viewBars(rows, dek, prev, source) {
 
 const views = {
   polls: viewPolls, parl: viewParl, pe: viewPE, parties: viewParties,
-  nat: () => viewBars(D.nat, 'Premier tour des législatives du 30 juin 2024, en % des suffrages exprimés.', 'de 2022', 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) · Le Grand Continent'),
-  eu: () => viewBars(D.eu, 'Élections européennes du 9 juin 2024, en % des suffrages exprimés.', 'de 2019', 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) · Le Grand Continent')
+  nat: () => viewBars(D.nat, 'Premier tour des législatives du 30 juin 2024, en % des suffrages exprimés.', 'de 2022', 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) – Le Grand Continent'),
+  eu: () => viewBars(D.eu, 'Élections européennes du 9 juin 2024, en % des suffrages exprimés.', 'de 2019', 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) – Le Grand Continent')
 };
 const tabs = $('tabs');
 const go = t => { tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); views[t](); };
@@ -667,7 +667,7 @@ const pname = p => p === '_other' ? 'Autres' : p;
 function comDetail(c, name) {
   const u = comInfo(c);
   $('detail').innerHTML = `<div class="sec">Détail</div><div class="n">${esc(name)}</div>` + (u
-    ? `<div class="s">Participation : ${u.to} % · en tête : ${esc(NAMES[u.w] || u.w)}</div><div class="rows">${u.top.filter(t => t[1] > 0).slice(0, 6).map(([p, v]) => `<div class="row"><div class="nm">${esc(pname(p))}</div><div class="track"><i style="width:${v / Math.max(1, u.top[0][1]) * 100}%;background:${esc(colOf(p))}"></i></div><div class="v">${v} %</div></div>`).join('')}</div>`
+    ? `<div class="s">Participation : ${u.to} % – en tête : ${esc(NAMES[u.w] || u.w)}</div><div class="rows">${u.top.filter(t => t[1] > 0).slice(0, 6).map(([p, v]) => `<div class="row"><div class="nm">${esc(pname(p))}</div><div class="track"><i style="width:${v / Math.max(1, u.top[0][1]) * 100}%;background:${esc(colOf(p))}"></i></div><div class="v">${v} %</div></div>`).join('')}</div>`
     : '<div class="s">Résultat non disponible</div>') +
     `<p class="dek" style="margin-top:12px;font-size:13px">Scores en % des suffrages exprimés, arrondis à l'unité. Survolez ou cliquez sur une commune, ou choisissez un parti pour voir ses scores.</p>`;
 }
@@ -751,14 +751,14 @@ function viewPE() {
   body.innerHTML = `<p class="dek">Les 81 eurodéputés français par groupe au Parlement européen, de gauche à droite. Survolez pour voir les partis.</p>
     <div class="fig" id="pef" style="height:auto;aspect-ratio:2/1.06;max-height:360px"><svg></svg><div class="tt"></div></div>
     <div class="chips">${G.map(g => `<span class="chip on" title="${esc(g[3])}"><i style="background:${esc(g[2])}"></i>${esc(g[0])} <em>${g[1]}</em></span>`).join('')}</div>`;
-  src.textContent = 'Source : Parlement européen · composition au 4 décembre 2026 · Le Grand Continent';
+  src.textContent = 'Source : Parlement européen – composition au 4 décembre 2026 – Le Grand Continent';
   hemi($('pef'), G, D.pe.t, 'eurodéputés');
 }
 
 /* ---------- gouvernements ---------- */
 {
   const mo = s => new Date(s).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
-  $('govs').innerHTML = D.govs.slice().reverse().map(g => `<div class="g" style="--c:${esc(g[4])}"><div class="n">${esc(g[0])}</div><div class="s">${mo(g[1])} – ${g[2] ? mo(g[2]) : 'aujourd’hui'} · ${esc(g[3])}</div><div class="s">${esc(g[5])} · ${esc(g[6])}${g[7] ? '. ' + esc(g[7]) : ''}</div></div>`).join('');
+  $('govs').innerHTML = D.govs.slice().reverse().map(g => `<div class="g" style="--c:${esc(g[4])}"><div class="n">${esc(g[0])}</div><div class="s">${mo(g[1])} – ${g[2] ? mo(g[2]) : 'aujourd’hui'}, ${esc(g[3])}</div><div class="s">${esc(g[5])} – ${esc(g[6])}${g[7] ? '. ' + esc(g[7]) : ''}</div></div>`).join('');
 }
 
 /* ---------- trajectoires ---------- */
@@ -807,7 +807,7 @@ function tFam() {
     <div class="fig lines" id="tf" style="height:340px"><svg></svg><div class="tt"></div></div>`;
   $('tseg').querySelectorAll('button').forEach(b => b.onclick = () => { tel = b.dataset.e; tFam(); });
   lineChart($('tf'), FAM.map(([k, n, c], i) => ({ n, c, pts: T.map(r => [r[0], r[i + 1]]) })), years, 60, { title: y => (tel === 'N' ? 'Législatives ' : 'Européennes ') + y });
-  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB / Election Atlas (GEG) · hors Français de l\'étranger · Le Grand Continent';
+  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB / Election Atlas (GEG) – hors Français de l\'étranger – Le Grand Continent';
 }
 function tFil() {
   const L = D.traj.lines, years = [2002, 2007, 2012, 2017, 2022, 2024];
@@ -816,7 +816,7 @@ function tFil() {
     <div class="notes">${L.map(l => `<div><i style="background:${esc(l[1])}"></i><span><b>${esc(l[0])}</b><small>${esc(l[2].map(p => p[2]).filter((n, i, a) => n !== a[i - 1]).join(' → '))}. ${esc(l[3])}</small></span></div>`).join('')}</div>`;
   const union = L[1][2];
   lineChart($('tf'), L.map((l, i) => ({ n: l[0].replace('Socialistes et union de la gauche', 'Gauche unie'), c: l[1], pts: l[2], cont: (i === 0 || i === 2) ? union.find(p => p[0] === 2022) : null })), years, 45, { names: true, noLegend: true, title: y => 'Législatives ' + y });
-  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB / Election Atlas (GEG) · hors Français de l\'étranger · Le Grand Continent';
+  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB / Election Atlas (GEG) – hors Français de l\'étranger – Le Grand Continent';
 }
 let rny = 2024;
 function tRN() {
@@ -826,7 +826,7 @@ function tRN() {
     <div class="ramp" style="margin-bottom:6px">0 %<i style="background:linear-gradient(90deg,${mix('#1A2A5A', .05)},#1A2A5A)"></i>45 % et plus</div>
     <div class="map" id="rnm" style="max-width:620px"><div class="tt"></div></div>`;
   $('rny').querySelectorAll('button').forEach(b => b.onclick = () => { rny = +b.dataset.y; tRN(); });
-  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) · Le Grand Continent';
+  tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB (GEG) – Le Grand Continent';
   if (tro) tro.disconnect();
   const draw = () => { if (!geo) return setTimeout(draw, 200); const R = D.traj.rn[rny], box = $('rnm'), tt = box.querySelector('.tt');
     const frames = (geo.f || []).map(([x, y, w, h, l]) => `<g class="inset"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x + w / 2}" y="${y + h + 8}">${esc(l)}</text></g>`).join('');
