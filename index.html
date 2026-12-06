@@ -221,7 +221,6 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
 <main class="wrap">
   <p class="upd" id="upd"></p>
   <section class="fcmod" id="fcmod"></section>
-  <div class="kpis" id="kpis"></div>
   <div class="grid">
     <section>
       <h2>Le rapport de force</h2>
@@ -305,6 +304,8 @@ let pmode = 'pres';
 const firstOf = (S, k) => (S.trend.find(t => t.v[k] != null) || S.trend[0]).v[k];
 const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 let NEXT = { d: '2027-04-18', lab: 'Présidentielle, 18 avril 2027' };
+let PRESD = '2027-04-18';
+const pdays = () => Math.max(0, Math.round((new Date(PRESD + 'T00:00:00') - today) / 864e5));
 const jdays = () => Math.round((new Date(NEXT.d + 'T00:00:00') - today) / 864e5);
 const FC = {"asOf":"2026-11-30","sims":20000,"items":[["Arthaud","Nathalie Arthaud","#E32831",0.0001,0.0002],["Mélenchon","Jean-Luc Mélenchon","#C9242F",0.0882,0.6431],["Roussel","Fabien Roussel","#E4002B",0.0006,0.0016],["Ruffin","François Ruffin","#523C89",0.0005,0.0016],["Glucksmann","Raphaël Glucksmann","#E8738F",0.0933,0.1689],["Hollande","François Hollande","#E30040",0.0017,0.0027],["Philippe","Édouard Philippe","#2E9BD6",0.0517,0.0926],["Attal","Gabriel Attal","#D9A800",0.0043,0.008],["Villepin","Dominique de Villepin","#7A6FA8",0.0001,0.0003],["Lisnard","David Lisnard","#8C6D62",0.0504,0.0692],["Retailleau","Bruno Retailleau","#4A62B8",0.0114,0.0226],["Le Pen","Marine Le Pen","#0D3B66",0.6431,0.9059],["Bardella","Jordan Bardella","#3F6E9E",0.051,0.0738],["Zemmour","Éric Zemmour","#4B3B6E",0.0029,0.0072],["Dupont-Aignan","Nicolas Dupont-Aignan","#0087CD",0.001,0.0022]]};
 // ---- Live data: François's API (CORS open). Static values above stay as fallback. ----
@@ -326,6 +327,8 @@ try {
   } else LIVE.missing.push('FR.forecast');
   // summary -> next election countdown
   const sm = B('FR.summary'), up = sm?.data?.upcoming?.filter(u => u.date >= today.toISOString().slice(0, 10)).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const upP = sm?.data?.upcoming?.filter(u => u.type === 'presidential' && u.date >= today.toISOString().slice(0, 10)).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  if (upP) PRESD = upP.date;
   if (up) { const T = { presidential: 'Présidentielle', legislative: 'Législatives', european: 'Européennes', referendum: 'Référendum' };
     NEXT = { d: up.date, lab: `${T[up.type] || up.type}, ${new Date(up.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` }; stamp(sm); }
   else LIVE.missing.push('FR.summary');
@@ -410,17 +413,12 @@ const RW = mkSingle('gaugeW', 'wfill', 'wndl', 'wval', GW.segs), RO = mkSingle('
 const runner = GR.segs.filter(c => c !== GR.lead && c.k !== '_o').sort((x, y) => y.p - x.p)[0];
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
 
-$('kpis').innerHTML = `
-
- <div class="kpi"><div class="lab">Intentions de vote, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête dans la moyenne des sondages</div></div>
- <div class="kpi"><div class="lab">Assemblée nationale</div><div class="big">${D.parl.t}<small>sièges</small></div><div class="sub">Aucune majorité absolue (${D.parl.m}). Premier groupe : ${esc(g0[0])} (${g0[1]})</div></div>
- <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jdays()}</div><div class="sub">${esc(NEXT.lab)}</div></div>`;
-$('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
+$('fcmod').innerHTML = `<h2>${pdays() > 1 ? `À <span class="dn">${pdays()}&nbsp;jours</span> de l’élection présidentielle, q` : pdays() === 1 ? `À <span class="dn">1&nbsp;jour</span> de l’élection présidentielle, q` : 'Q'}uelles sont les chances que ${esc(GW.lead.n)} gagne l’élection présidentielle ?</h2>
   <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin.</p>
   ${HERO.html}
-  <h3 class="fcsub">Tous les candidats</h3><p class="dek" style="margin-top:4px">Choisissez un candidat pour voir ses chances de victoire et d'accès au second tour.</p>
-  <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances de victoire</h4>${RW.html}<div class="gval" id="wval"></div></div><div class="gcol"><h4>Chances d'accès au second tour</h4>${RO.html}<div class="gval" id="rval"></div></div></div>
-  <div class="glg" id="glg"><span class="h"></span><span class="h n">victoire</span><span class="h n">2d tour</span>${GW.segs.filter(c => c.k !== '_o').sort((x, y) => y.w - x.w).concat(GW.segs.filter(c => c.k === '_o')).map(c => `<span data-k="${esc(c.k)}"><i style="background:${c.col}"></i>${c.k === '_o' ? 'Autres candidats' : esc(c.n)}</span><span class="n" data-k="${esc(c.k)}"><b>${pc(c.w)}&nbsp;%</b></span><span class="n" data-k="${esc(c.k)}"><b>${pc(GR.segs.find(x => x.k === c.k).p)}&nbsp;%</b></span>`).join('')}</div></div>
+  <h3 class="fcsub">Tous les candidats</h3><p class="dek" style="margin-top:4px">Choisissez un candidat pour voir ses chances d'accès au second tour et de victoire.</p>
+  <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances d'accès au second tour</h4>${RO.html}<div class="gval" id="rval"></div></div><div class="gcol"><h4>Chances de victoire</h4>${RW.html}<div class="gval" id="wval"></div></div></div>
+  <div class="glg" id="glg"><span class="h"></span><span class="h n">2d tour</span><span class="h n">victoire</span>${GW.segs.filter(c => c.k !== '_o').sort((x, y) => y.w - x.w).concat(GW.segs.filter(c => c.k === '_o')).map(c => `<span data-k="${esc(c.k)}"><i style="background:${c.col}"></i>${c.k === '_o' ? 'Autres candidats' : esc(c.n)}</span><span class="n" data-k="${esc(c.k)}"><b>${pc(GR.segs.find(x => x.k === c.k).p)}&nbsp;%</b></span><span class="n" data-k="${esc(c.k)}"><b>${pc(c.w)}&nbsp;%</b></span>`).join('')}</div></div>
   <div class="gsig"><b>Le Grand Continent</b> – Observatoire électoral – modèle au ${dlab(FC.asOf)}</div><div class="tt" id="gtt"></div>`;
 {
   const pair = $('gpair'), lg = $('glg'), tt = $('gtt');
@@ -441,7 +439,8 @@ $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
   lg.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) { RW.set(t.dataset.k); RO.set(t.dataset.k); } });
   RW.set(GW.lead.k); RO.set(GW.lead.k);
 }
-$('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} – groupe PE ${esc(ep)}</div></div></div>`).join('');
+$('who').innerHTML = D.gov.map(([r, n, p, ep, c]) => `<div class="who"><i style="background:${esc(c)}"></i><div><div class="r">${esc(r)}</div><div class="n">${esc(n)}</div><div class="p">${esc(p)} – groupe PE ${esc(ep)}</div></div></div>`).join('')
+$('who').innerHTML += `<div class="who"><i style="background:#c9ced4"></i><div><div class="r">Assemblée nationale</div><div class="n">${D.parl.t}&nbsp;sièges</div><div class="p">Aucune majorité absolue (${D.parl.m}). Premier groupe : ${esc(g0[0])} (${g0[1]})</div></div></div>`;
 
 const body = $('body'), src = $('src');
 let ro = null;
