@@ -539,7 +539,7 @@ function viewParl() {
     svg.querySelectorAll('circle').forEach(c => c.setAttribute('opacity', sel.has(c.dataset.g) ? 1 : .22));
     const seats = G.filter(g => sel.has(g[0])).reduce((a, g) => a + g[1], 0);
     $('chips').innerHTML = G.map(g => `<button class="chip ${sel.has(g[0]) ? 'on' : ''}" data-g="${esc(g[0])}"><i style="background:${esc(g[2])}"></i>${esc(g[0])} <em>${g[1]}</em></button>`).join('');
-    $('maj').innerHTML = `Coalition sélectionnée : <b>${seats} sièges</b> · ` + (seats >= maj ? '<span class="up">majorité absolue atteinte</span>' : `<span class="dn">il manque ${maj - seats} sièges</span>`);
+    $('maj').innerHTML = `Coalition sélectionnée : <b>${seats} sièges</b> · ` + (seats >= maj ? '<span class="up">majorité absolue atteinte</span>' : `<span class="dn">il manque&nbsp;${maj - seats} sièges</span>`);
     $('mbar').style.width = (seats / total * 100) + '%';
     $('chips').querySelectorAll('.chip').forEach(c => {
       c.onclick = () => toggle(c.dataset.g);
@@ -570,7 +570,7 @@ function viewParl() {
 
 function viewParties() {
   if (ro) ro.disconnect();
-  body.innerHTML = `<p class="dek">Les principaux partis, classés de gauche à droite selon la famille politique de la base BLUE (Election Atlas). Sièges : groupe correspondant à l'Assemblée nationale.</p>
+  body.innerHTML = `<p class="dek">Les principaux partis, classés de gauche à droite selon la famille politique de la base BLUE (Election Atlas). Sièges&nbsp;: groupe correspondant à l'Assemblée nationale.</p>
    <table class="ptab"><thead><tr><th>Parti</th><th class="hm">Famille</th><th>Groupe PE</th><th class="n">Assemblée</th><th class="n">Europ. 2024</th></tr></thead><tbody>${D.plist.map(p => `
    <tr><td><i style="background:${esc(p[2])}"></i><b>${esc(p[0])}</b> ${esc(p[1])}${p[8] ? `<small>${esc(p[8])}</small>` : ''}</td>
    <td class="hm fam">${esc(p[3])}</td><td>${esc(p[4])}</td><td class="n">${p[6] ? `${p[6]} <small>${esc(p[5])}</small>` : '—'}</td>
@@ -583,7 +583,7 @@ function viewBars(rows, dek, prev, source) {
   body.innerHTML = `<p class="dek">${dek} Le trait vertical marque le score ${prev}.</p><div class="rows">${rows.map(([lab, name, col, sh, pv]) => `
    <div class="row"><div class="nm" title="${esc(name)}">${esc(lab)}<small>${esc(name !== lab ? name : '')}</small></div>
    <div class="track"><i style="width:${sh / mx * 100}%;background:${esc(col)}"></i>${pv != null ? `<em style="left:${pv / mx * 100}%"></em>` : ''}</div>
-   <div class="v">${fmt(sh)} %${pv != null ? `<small class="${sh >= pv ? 'up' : 'dn'}">${sh >= pv ? '+' : '−'}${fmt(Math.abs(sh - pv))} pt</small>` : ''}</div></div>`).join('')}</div>`;
+   <div class="v">${fmt(sh)} %${pv != null ? (Math.abs(sh - pv) < 0.05 ? `<small style="color:var(--mut)">=</small>` : `<small class="${sh >= pv ? 'up' : 'dn'}">${sh >= pv ? '+' : '−'}${fmt(Math.abs(sh - pv))}&nbsp;pt</small>`) : ''}</div></div>`).join('')}</div>`;
   if (ro) ro.disconnect();
   src.textContent = source;
 }
@@ -785,6 +785,9 @@ function lineChart(fig, series, years, ymax, opts = {}) {
     });
     if (!mob) { ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
       ends.forEach(e => s += `<text class="lab" x="${m.l + iw + 8}" y="${e.y + 4}" fill="${e.c}">${esc(e.t)} ${fmt(e.v)} %</text>`); }
+    { let lg = fig.nextElementSibling; if (!lg || !lg.classList.contains('mlg')) { lg = document.createElement('div'); lg.className = 'legend mlg'; fig.after(lg); }
+      lg.style.display = mob && !opts.noLegend ? '' : 'none';
+      lg.innerHTML = ends.slice().sort((a, b) => b.v - a.v).map(e => `<span><i style="background:${e.c}"></i>${esc(e.t)} <b>${fmt(e.v)}&nbsp;%</b></span>`).join(''); }
     s += `<line id="tvl" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="#1c1b1c" opacity="0"/>`;
     svg.innerHTML = s;
     svg.onmousemove = ev => { const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
@@ -812,7 +815,7 @@ function tFil() {
     <div class="fig lines" id="tf" style="height:360px"><svg></svg><div class="tt"></div></div>
     <div class="notes">${L.map(l => `<div><i style="background:${esc(l[1])}"></i><span><b>${esc(l[0])}</b><small>${esc(l[2].map(p => p[2]).filter((n, i, a) => n !== a[i - 1]).join(' → '))}. ${esc(l[3])}</small></span></div>`).join('')}</div>`;
   const union = L[1][2];
-  lineChart($('tf'), L.map((l, i) => ({ n: l[0].replace('Socialistes et union de la gauche', 'Gauche unie'), c: l[1], pts: l[2], cont: (i === 0 || i === 2) ? union.find(p => p[0] === 2022) : null })), years, 45, { names: true, title: y => 'Législatives ' + y });
+  lineChart($('tf'), L.map((l, i) => ({ n: l[0].replace('Socialistes et union de la gauche', 'Gauche unie'), c: l[1], pts: l[2], cont: (i === 0 || i === 2) ? union.find(p => p[0] === 2022) : null })), years, 45, { names: true, noLegend: true, title: y => 'Législatives ' + y });
   tsrc.textContent = 'Source : ministère de l\'Intérieur ; BLUE_DB / Election Atlas (GEG) · hors Français de l\'étranger · Le Grand Continent';
 }
 let rny = 2024;
