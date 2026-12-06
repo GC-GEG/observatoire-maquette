@@ -389,7 +389,7 @@ const HERO = (() => {
   });
   const ang = L.p * 180;
   const html = `<div class="hero"><svg viewBox="0 0 300 150" role="img" aria-label="${esc(L.n)} : ${Math.round(L.p * 100)} % de chances de victoire, ${Z[zi][0].toLowerCase()}">${out}<g class="hndl" data-a="${ang - 90}"><path d="M144.5,130 L150,24 L155.5,130Z" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/></g><circle cx="150" cy="130" r="12" fill="var(--ink)" stroke="#fff" stroke-width="2.5"/><circle cx="150" cy="130" r="4" fill="#fff"/></svg>
-    <p>Selon les prévisions de notre modèle au ${new Date(FC.asOf).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${esc(L.n)} a <b>${pc(L.p)}&nbsp;% de chances</b> de remporter l'élection présidentielle.</p><p class="hmeth">Comment ce modèle est-il calculé ? <a href="${METHOD_URL}">Voir la méthode</a></p></div>`;
+    <p>Selon les prévisions du modèle du Grand Continent et de BLUE au ${new Date(FC.asOf).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${esc(L.n)} a <b>${pc(L.p)}&nbsp;% de chances</b> de remporter l'élection présidentielle.</p><p class="hmeth">Comment ce modèle est-il calculé ? <a href="${METHOD_URL}">Voir la méthode</a></p></div>`;
   return { html };
 })();
 // second-round gauge: one candidate on a 0-100 % scale; default = favourite, switch by clicking a name
