@@ -629,7 +629,7 @@ function legend() {
   $('mapdek').textContent = `Premier tour des ${EL[el].lab}, ${lvl === 'reg' ? 'par région' : lvl === 'com' ? 'par commune' : 'par département'}.`;
   if (mode === 'winner') {
     const c = {}; Object.values(R).forEach(u => c[u.top[0][0]] = (c[u.top[0][0]] || 0) + 1);
-    $('legend').innerHTML = `<div class="dek" style="font-size:12.5px;margin:0 0 4px">Nombre de ${lvl === 'reg' ? 'régions' : 'départements'} où chaque force arrive en tête</div>` + '<div class="legend">' + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<span><i style="background:${esc(colOf(p))}"></i>${esc(NAMES[p] || p)} <b style="color:var(--mut);font-weight:400">${n}</b></span>`).join('') + '</div>';
+    $('legend').innerHTML = `<div class="dek" style="font-size:12.5px;margin:0 0 4px">Nombre de ${lvl === 'reg' ? 'régions et collectivités d’outre-mer' : 'départements'} où chaque force arrive en tête</div>` + '<div class="legend">' + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<span><i style="background:${esc(colOf(p))}"></i>${esc(NAMES[p] || p)} <b style="color:var(--mut);font-weight:400">${n}</b></span>`).join('') + '</div>';
   } else if (mode === 'turnout') {
     $('legend').innerHTML = `<div class="ramp">40 %<i style="background:linear-gradient(90deg,${mix('#215B8F', .08)},#215B8F)"></i>80 %</div>`;
   } else {
