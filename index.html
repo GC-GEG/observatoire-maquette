@@ -32,6 +32,12 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .big small{font:400 14px var(--sans);color:var(--mut);margin-left:6px}
 .sub{font-size:13px;color:var(--mut);line-height:1.4}
 .fcmod{position:relative;margin-top:40px}
+.hero{max-width:520px;margin:18px auto 6px;text-align:center}
+.hero svg{display:block;width:100%;height:auto;overflow:visible}
+.hero .hndl{transform-origin:150px 130px;transform:rotate(-90deg);transition:transform 1.6s cubic-bezier(.3,1.35,.5,1)}
+.hero p{font:400 clamp(17px,2vw,20px)/1.45 var(--serif);margin:10px auto 0;max-width:500px}
+.hero p b{font-weight:600;color:#0D3B66}
+.fcsub{font:600 13px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:34px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
 .fcmod .dek{margin:6px 0 0}
 .fcgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 44px;align-items:center;margin-top:14px}
 .fcgrid .glg{grid-template-columns:minmax(0,1fr) auto auto;gap:7px 22px;font-size:13.5px;margin:0}
@@ -39,7 +45,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .gpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:0}
 .gcol{text-align:center}
 .gcol h4{margin:0 0 16px;font:600 13px/1.3 var(--sans);color:var(--ink);white-space:nowrap}
-.gauge{position:relative;width:100%;max-width:230px;margin:0 auto}
+.gauge{position:relative;width:100%;max-width:290px;margin:0 auto}
 .gauge svg{display:block;width:100%;height:auto;overflow:visible}
 .gauge path.seg{cursor:pointer;transition:opacity .15s}
 .gpair.act path.seg{opacity:.3}.gpair path.seg.hl{opacity:1}
@@ -52,7 +58,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .glg i{width:9px;height:9px;border-radius:2px;flex:none}
 .gsig{margin-top:8px;padding-top:6px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--fnt)}.gsig b{font-weight:600;color:var(--mut)}
 @media(max-width:520px){.gpair{grid-template-columns:minmax(0,1fr);gap:14px;max-width:none}
- .gcol{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-areas:"t t" "g v";align-items:end;gap:4px 14px;text-align:left}
+ .gcol{display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-areas:"t t" "g v";align-items:end;gap:4px 14px;text-align:left}
  .gcol+.gcol{border-top:1px solid var(--rule);padding-top:12px}
  .gcol h4{grid-area:t}.gcol .gauge{grid-area:g;margin:0}.gcol .gval{grid-area:v;font-size:34px;margin:0 0 4px}}
 .kpi .tt{min-width:190px}
@@ -316,16 +322,37 @@ function gaugeSVG(f, id) {
     a = a1 + gap;
   }
   const ticks = [0, 45, 90, 135, 180].map(t => { const [x0, y0] = pt(t, 95), [x1, y1] = pt(t, 99); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b9bec5" stroke-width="1"/>`; }).join('');
-  return { segs, lead, html: `<div class="gauge" id="${id}"><svg viewBox="0 0 200 104" role="img" aria-label="${esc(lead.n)} : ${Math.round(lead.p * 100)} %">${ticks}${out}<g class="ndl" data-a="${needle - 90}"><path d="M97.6,100 L100,16 L102.4,100Z" fill="var(--ink)" stroke="none"/></g><circle cx="100" cy="100" r="7" fill="#fff" stroke="var(--ink)" stroke-width="3.5"/></svg></div>` };
+  return { segs, lead, html: `<div class="gauge" id="${id}"><svg viewBox="0 0 200 104" role="img" aria-label="${esc(lead.n)} : ${Math.round(lead.p * 100)} %">${ticks}${out}<g class="ndl" data-a="${needle - 90}"><path d="M96.4,100 L100,6 L103.6,100Z" fill="var(--ink)" stroke="#fff" stroke-width="1.2"/></g><circle cx="100" cy="100" r="9" fill="var(--ink)" stroke="#fff" stroke-width="2"/><circle cx="100" cy="100" r="3" fill="#fff"/></svg></div>` };
 }
 const GW = gaugeSVG(3, 'gaugeW'), GR = gaugeSVG(4, 'gaugeR');
+const pc = x => x >= 0.995 ? '> 99' : x < 0.01 ? '< 1' : Math.round(x * 100);
+const HERO = (() => {
+  const L = GW.lead, cx = 150, cy = 130, R = 112, r = 74;
+  const pt = (a, rr) => [cx - rr * Math.cos(a * Math.PI / 180), cy - rr * Math.sin(a * Math.PI / 180)];
+  const Z = [['Très peu probable', '#e3e9f0'], ['Peu probable', '#c3d0de'], ['Incertain', '#9bb0c7'], ['Probable', '#5f7fa3'], ['Très probable', '#2c5684']];
+  const zi = Math.min(4, Math.floor(L.p * 5));
+  let out = '';
+  Z.forEach(([n, col], i) => {
+    const a0 = i * 36 + (i ? .6 : 0), a1 = (i + 1) * 36 - (i < 4 ? .6 : 0);
+    const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r);
+    out += `<path d="M${x0},${y0}A${R},${R} 0 0 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 0 0 ${x3},${y3}Z" fill="${col}"/>`;
+    const am = i * 36 + 18, side = i === 0 || i === 4;
+    let [tx, ty] = pt(am, R + 10), anc = am < 60 ? 'end' : am > 120 ? 'start' : 'middle';
+    if (side) { tx = pt(i ? 180 : 0, (R + r) / 2)[0]; ty = cy + 14; anc = 'middle'; }
+    out += `<text x="${tx}" y="${ty}" text-anchor="${anc}" font-size="${i === zi ? 10.5 : 9.5}" font-weight="${i === zi ? 700 : 500}" fill="${i === zi ? '#1c1b1c' : '#8e949c'}" stroke="none">${n}</text>`;
+  });
+  const ang = L.p * 180;
+  const html = `<div class="hero"><svg viewBox="0 0 300 150" role="img" aria-label="${esc(L.n)} : ${Math.round(L.p * 100)} % de chances de victoire, ${Z[zi][0].toLowerCase()}">${out}<g class="hndl" data-a="${ang - 90}"><path d="M144.5,130 L150,24 L155.5,130Z" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/></g><circle cx="150" cy="130" r="12" fill="var(--ink)" stroke="#fff" stroke-width="2.5"/><circle cx="150" cy="130" r="4" fill="#fff"/></svg>
+    <p>Selon les prévisions de notre modèle au ${new Date(FC.asOf).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${esc(L.n)} a <b>${pc(L.p)}&nbsp;% de chances</b> de remporter l'élection présidentielle.</p></div>`;
+  return { html };
+})();
 // second-round gauge: one candidate on a 0-100 % scale; default = favourite, switch by clicking a name
 const RO = (() => {
   const pt = (a, r) => [100 - r * Math.cos(a * Math.PI / 180), 100 - r * Math.sin(a * Math.PI / 180)];
   const arc = (a0, a1) => { const R = 92, r = 60, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r); return `M${x0},${y0}A${R},${R} 0 0 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 0 0 ${x3},${y3}Z`; };
   const ticks = [0, 45, 90, 135, 180].map(t => { const [x0, y0] = pt(t, 95), [x1, y1] = pt(t, 99); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#b9bec5" stroke-width="1"/>`; }).join('');
   const lab = (t, txt, anchor) => { const [x, y] = pt(t, 104); return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="8.5" fill="#8e949c" stroke="none">${txt}</text>`; };
-  const html = `<div class="gauge" id="gaugeR"><svg viewBox="0 0 200 104" role="img" aria-label="Chances d'accès au second tour">${ticks}${lab(90, '50 %', 'middle')}<path d="${arc(0, 180)}" fill="#e6e9ed"/><path id="rfill" d=""/><g id="rndl"><path d="M97.6,100 L100,16 L102.4,100Z" fill="var(--ink)" stroke="none"/></g><circle cx="100" cy="100" r="7" fill="#fff" stroke="var(--ink)" stroke-width="3.5"/></svg></div>`;
+  const html = `<div class="gauge" id="gaugeR"><svg viewBox="0 0 200 104" role="img" aria-label="Chances d'accès au second tour">${ticks}${lab(90, '50 %', 'middle')}<path d="${arc(0, 180)}" fill="#e6e9ed"/><path id="rfill" d=""/><g id="rndl"><path d="M96.4,100 L100,6 L103.6,100Z" fill="var(--ink)" stroke="#fff" stroke-width="1.2"/></g><circle cx="100" cy="100" r="9" fill="var(--ink)" stroke="#fff" stroke-width="2"/><circle cx="100" cy="100" r="3" fill="#fff"/></svg></div>`;
   let cur = 0, raf = 0;
   const draw = (v, col) => { const a = Math.max(0.01, v * 180); const f = document.getElementById('rfill'); f.setAttribute('d', arc(0, a)); f.setAttribute('fill', col); document.getElementById('rndl').setAttribute('transform', `rotate(${a - 90} 100 100)`); };
   const set = (k, instant) => {
@@ -339,7 +366,6 @@ const RO = (() => {
   };
   return { html, set };
 })();
-const pc = x => x >= 0.995 ? '> 99' : x < 0.01 ? '< 1' : Math.round(x * 100);
 const runner = GR.segs.filter(c => c !== GR.lead && c.k !== '_o').sort((x, y) => y.p - x.p)[0];
 const hog = D.gov[1], g0 = D.parl.g.reduce((a, g) => g[1] > a[1] ? g : a);
 
@@ -348,13 +374,15 @@ $('kpis').innerHTML = `
  <div class="kpi"><div class="lab">Intentions de vote, 1er tour</div><div class="big">${fmt(PRES.last[PRES.lead])} %</div><div class="sub">${esc(PRES.plab(PRES.lead))} en tête dans la moyenne des sondages</div></div>
  <div class="kpi"><div class="lab">Prochain scrutin</div><div class="big dn">J-${jours}</div><div class="sub">Présidentielle, 18 avril 2027</div></div>`;
 $('fcmod').innerHTML = `<h2>Présidentielle 2027 : qui peut gagner ?</h2>
-  <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin. Choisissez un candidat dans la liste pour voir ses chances d'accès au second tour.</p>
+  <p class="dek">Probabilités issues de ${FC.sims.toLocaleString('fr-FR')} simulations du scrutin.</p>
+  ${HERO.html}
+  <h3 class="fcsub">Tous les candidats</h3><p class="dek" style="margin-top:4px">Choisissez un candidat dans la liste pour voir ses chances d'accès au second tour.</p>
   <div class="fcgrid"><div class="gpair" id="gpair"><div class="gcol"><h4>Chances de victoire</h4>${GW.html}<div class="gval">${pc(GW.lead.p)}&nbsp;%<small>${esc(GW.lead.k)}</small></div></div><div class="gcol"><h4>Chances d'accès au second tour</h4>${RO.html}<div class="gval" id="rval"></div></div></div>
   <div class="glg" id="glg"><span class="h"></span><span class="h n">victoire</span><span class="h n">2d tour</span>${GW.segs.filter(c => c.k !== '_o').sort((x, y) => y.w - x.w).concat(GW.segs.filter(c => c.k === '_o')).map(c => `<span data-k="${esc(c.k)}"><i style="background:${c.col}"></i>${c.k === '_o' ? 'Autres candidats' : esc(c.n)}</span><span class="n" data-k="${esc(c.k)}"><b>${pc(c.w)}&nbsp;%</b></span><span class="n" data-k="${esc(c.k)}"><b>${pc(GR.segs.find(x => x.k === c.k).p)}&nbsp;%</b></span>`).join('')}</div></div>
   <div class="gsig"><b>Le Grand Continent</b> · Observatoire électoral · modèle au ${dlab(FC.asOf)}</div><div class="tt" id="gtt"></div>`;
 {
   const pair = $('gpair'), lg = $('glg'), tt = $('gtt');
-  requestAnimationFrame(() => requestAnimationFrame(() => pair.querySelectorAll('.ndl').forEach(n => { n.style.transform = `rotate(${n.dataset.a}deg)`; })));
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#fcmod .ndl, #fcmod .hndl').forEach(n => { n.style.transform = `rotate(${n.dataset.a}deg)`; })));
   const clear = () => { tt.style.opacity = 0; pair.classList.remove('act'); pair.querySelectorAll('path.seg').forEach(p => p.classList.remove('hl')); };
   const hov = e => {
     const el = e.target.closest ? e.target.closest('[data-k]') : null, k = el && el.dataset.k;
