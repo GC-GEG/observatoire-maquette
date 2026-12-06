@@ -37,6 +37,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:
 .hero .hndl{transform-origin:150px 130px;transform:rotate(-90deg);transition:transform 1.6s cubic-bezier(.3,1.35,.5,1)}
 .hero p{font:400 clamp(17px,2vw,20px)/1.45 var(--serif);margin:10px auto 0;max-width:500px}
 .hero p b{font-weight:600;color:#0D3B66}
+.hero p.hmeth{font:400 13px/1.4 var(--sans);color:var(--mut);margin-top:8px}.hero p.hmeth a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
 .fcsub{font:600 13px var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:34px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
 .fcmod .dek{margin:6px 0 0}
 .fcgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px 44px;align-items:center;margin-top:14px}
@@ -369,6 +370,8 @@ function gaugeSVG(f, id) {
 }
 const GW = gaugeSVG(3, 'gaugeW'), GR = gaugeSVG(4, 'gaugeR');
 const pc = x => x >= 0.995 ? '> 99' : x < 0.01 ? '< 1' : Math.round(x * 100);
+// page méthodologie de l'observatoire (provisoire, à remplacer quand elle existera)
+const METHOD_URL = '/fr/elections/methode/';
 const HERO = (() => {
   const L = GW.lead, cx = 150, cy = 130, R = 112, r = 74;
   const pt = (a, rr) => [cx - rr * Math.cos(a * Math.PI / 180), cy - rr * Math.sin(a * Math.PI / 180)];
@@ -386,7 +389,7 @@ const HERO = (() => {
   });
   const ang = L.p * 180;
   const html = `<div class="hero"><svg viewBox="0 0 300 150" role="img" aria-label="${esc(L.n)} : ${Math.round(L.p * 100)} % de chances de victoire, ${Z[zi][0].toLowerCase()}">${out}<g class="hndl" data-a="${ang - 90}"><path d="M144.5,130 L150,24 L155.5,130Z" fill="var(--ink)" stroke="#fff" stroke-width="1.5"/></g><circle cx="150" cy="130" r="12" fill="var(--ink)" stroke="#fff" stroke-width="2.5"/><circle cx="150" cy="130" r="4" fill="#fff"/></svg>
-    <p>Selon les prévisions de notre modèle au ${new Date(FC.asOf).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${esc(L.n)} a <b>${pc(L.p)}&nbsp;% de chances</b> de remporter l'élection présidentielle.</p></div>`;
+    <p>Selon les prévisions de notre modèle au ${new Date(FC.asOf).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, ${esc(L.n)} a <b>${pc(L.p)}&nbsp;% de chances</b> de remporter l'élection présidentielle.</p><p class="hmeth">Comment ce modèle est-il calculé ? <a href="${METHOD_URL}">Voir la méthode</a></p></div>`;
   return { html };
 })();
 // second-round gauge: one candidate on a 0-100 % scale; default = favourite, switch by clicking a name
