@@ -332,6 +332,7 @@ aside .h3b{margin-top:30px}
 .ramp i{display:inline-block;width:140px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 6px}
 @media(max-width:520px){.mctl .seg{overflow-x:auto;max-width:100%}.mctl .seg button{white-space:nowrap}}
 .pr .pn{flex-wrap:wrap;row-gap:0}.pr .pn small{width:100%;padding-left:17px;line-height:1.3}
+#mleg .lhint{font-size:13px;color:var(--mut)}
 </style>
 </head><body>
 <div class="gchead"><div class="wrap">
@@ -702,9 +703,9 @@ function renderAside() {
 
 // ---------- 4. Carte par région (atlas BLUE, blocs EU.map.national / EU.map.european de l'API) ----------
 const API = 'https://web-production-90176208.up.railway.app';
-const ATL = {el: 'nat', level: 'NUTS2', mode: 'winner', grp: 'EPP Group', sel: null, cache: {}, ok: null};
+const ATL = {el: 'nat', level: 'NUTS2', mode: 'group', grp: 'EPP Group', sel: null, cache: {}, ok: null};
 const LEVELS = [['NUTS3', 'Départements, comtés'], ['NUTS2', 'Régions'], ['NUTS1', 'Grandes régions'], ['NUTS0', 'Pays']];
-const MODES = [['winner', 'Parti en tête'], ['group', 'Groupe en tête'], ['share', 'Score d’un groupe'], ['turnout', 'Participation']];
+const MODES = [['group', 'Groupe en tête'], ['winner', 'Parti en tête'], ['share', 'Score d’un groupe'], ['turnout', 'Participation']];
 const getJ = u => fetch(API + u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 async function atlasLoad(el, level) {
   const key = el + level; if (ATL.cache[key]) return ATL.cache[key];
@@ -752,8 +753,7 @@ async function renderMap() {
   wire();
   $('#mdek').textContent = {winner: 'Parti arrivé en tête dans chaque région', group: 'Groupe du Parlement européen dont les partis recueillent le plus de voix dans chaque région', share: 'Part des voix recueillie par les partis du groupe ' + glab(ATL.grp) + ', par région', turnout: 'Participation, en % des inscrits'}[ATL.mode] + (ATL.el === 'nat' ? ', aux dernières élections législatives de chaque État membre.' : ', aux élections européennes de juin 2024.');
   // legend
-  if (ATL.mode === 'winner') { const c = {}; for (const id in D.units) c[D.units[id].win] = (c[D.units[id].win] || 0) + 1; const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 14);
-    $('#mleg').innerHTML = top.map(([pk]) => '<span><i style="background:' + ((D.P[pk] || {}).color || '#ccc') + '"></i>' + plab(D, pk) + ' <em>' + (pk.split(':')[0] === 'EL' ? 'GR' : pk.split(':')[0]) + '</em></span>').join('');
+  if (ATL.mode === 'winner') { $('#mleg').innerHTML = '<span class="lhint">Survolez ou touchez une région pour voir le parti arrivé en tête.</span>';
   } else if (ATL.mode === 'group') { const present = new Set(Object.values(D.units).map(u => u.gwin)); $('#mleg').innerHTML = GORDER.filter(g => present.has(g)).map(g => '<span><i style="background:' + gcol(g) + '"></i>' + glab(g) + '</span>').join(''); }
   else { const c = ATL.mode === 'share' ? gcol(ATL.grp) : '#215B8F', lo = ATL.mode === 'share' ? '0' : '30', hi = ATL.mode === 'share' ? '50 % et plus' : '80 % et plus';
     $('#mleg').innerHTML = '<span class="ramp">' + lo + ' <i style="background:linear-gradient(90deg,' + ramp(c, 0) + ',' + c + ')"></i> ' + hi + '</span>'; }
