@@ -315,6 +315,22 @@ aside .h3b{margin-top:30px}
 .cc .ar{color:var(--blue);font-size:16px;align-self:center}
 @media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card:nth-child(3){border-left:0;padding-left:0}.card:nth-child(n+3){border-top:1px solid var(--rule)}}
 @media(max-width:520px){.card{padding:14px 12px 14px 14px}.card:nth-child(odd){padding-left:0}.card .ty{font-size:18px}.tl .m:nth-child(even){display:none}.urow{grid-template-columns:92px minmax(0,1fr)}.u{width:36px;height:30px;font-size:10.5px}.pb{grid-template-columns:78px minmax(0,1fr) 34px}.c27{grid-template-columns:repeat(2,minmax(0,1fr))}.cc{padding:10px 8px 10px 0;grid-template-columns:minmax(0,1fr)}.cc .ar{display:none}.cc .nm{font-size:16px;gap:6px}.cc .nm .fl{width:16px}.cc .ld,.cc .nx{font-size:11.5px;align-items:flex-start}.cc .ld i{margin-top:3px}}
+
+.mctl{margin:4px 0 12px}
+.mctl .seg button{padding:7px 10px;font-size:12.5px}
+.legend em{font-style:normal;color:var(--fnt);font-size:11px}
+.map svg.atl path{stroke:#fff;stroke-width:.35;cursor:pointer}
+.map svg.atl.NUTS3 path{stroke-width:.2}
+.map svg.atl.NUTS0 path{stroke-width:.8}
+.map svg.atl path:hover{stroke:var(--ink);stroke-width:1}
+.map svg.atl path.sel{stroke:var(--ink);stroke-width:1.6}
+.prows{margin:4px 0 14px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
+.pr .pn{display:flex;align-items:center;gap:7px;min-width:0}.pr .pn i{width:10px;height:10px;border-radius:2px;flex:none}.pr .pn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr .pn small{color:var(--mut);font-size:12px}
+.pr .pv{font-weight:600;text-align:right}
+.pr .pbar{grid-column:1/-1;height:5px;background:var(--grid);border-radius:3px;overflow:hidden}.pr .pbar i{display:block;height:100%}
+.ramp i{display:inline-block;width:140px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 6px}
+@media(max-width:520px){.mctl .seg{overflow-x:auto;max-width:100%}.mctl .seg button{white-space:nowrap}}
 </style>
 </head><body>
 <div class="gchead"><div class="wrap">
@@ -339,9 +355,6 @@ aside .h3b{margin-top:30px}
     <div class="tl" id="tl"></div>
     <p class="lastel" id="lastel"></p>
   </section>
-
-  <!-- 2. Chiffres clés -->
-  <div class="kpis" id="kpis"></div>
 
   <!-- 3. Rapport de force -->
   <div class="grid">
@@ -373,6 +386,7 @@ aside .h3b{margin-top:30px}
       <button data-m="nat" class="on">Dernières législatives</button>
       <button data-m="eu">Européennes 2024</button>
     </div>
+    <div class="ctrls mctl" id="mctl"></div>
     <p class="dek" id="mdek"></p>
     <div class="legend" id="mleg"></div>
     <div class="mapgrid">
@@ -382,13 +396,6 @@ aside .h3b{margin-top:30px}
     <div class="src"><span id="msrc">Sources : BLUE_DB (GEG), calculs Le Grand Continent. Outil complet : electionatlas.eu</span><span class="sig"><b>Le Grand Continent</b> – Observatoire électoral</span></div>
   </section>
 
-  <!-- 5. Les 27 -->
-  <section class="ctrysec">
-    <h2>Les 27 États membres</h2>
-    <p class="dek">Qui gouverne, et quand ont lieu les prochaines élections. Cliquez sur un pays pour ouvrir sa page.</p>
-    <div class="tools27"><div class="seg" id="sort27"><button data-s="az" class="on">A-Z</button><button data-s="next">Prochain scrutin</button><button data-s="group">Famille politique</button></div></div>
-    <div class="c27" id="c27"></div>
-  </section>
 </main>
 <div class="tt" id="tt"></div>
 
@@ -691,10 +698,85 @@ function renderAside() {
   $('#glist').innerHTML = GORDER.slice(0, 9).map(g => '<li><i style="background:' + gcol(g) + '"></i><b>' + glab(g) + '</b>' + GROUPS[g].n + '</li>').join('');
 }
 
+// ---------- 4. Carte par région (atlas BLUE, blocs EU.map.national / EU.map.european de l'API) ----------
+const API = 'https://web-production-90176208.up.railway.app';
+const ATL = {el: 'nat', level: 'NUTS2', mode: 'winner', grp: 'EPP Group', sel: null, cache: {}, ok: null};
+const LEVELS = [['NUTS3', 'Départements, comtés'], ['NUTS2', 'Régions'], ['NUTS1', 'Grandes régions'], ['NUTS0', 'Pays']];
+const MODES = [['winner', 'Parti en tête'], ['group', 'Groupe en tête'], ['share', 'Score d’un groupe'], ['turnout', 'Participation']];
+const getJ = u => fetch(API + u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+async function atlasLoad(el, level) {
+  const key = el + level; if (ATL.cache[key]) return ATL.cache[key];
+  const bk = el === 'nat' ? 'EU.map.national' : 'EU.map.european';
+  const blk = ATL.cache[bk] || (ATL.cache[bk] = await getJ('/api/blocks/' + bk + '/?lang=fr'));
+  const L = blk.data.levels.find(l => l.level === level);
+  const [G, R] = await Promise.all([getJ('/api/assets/' + L.geo + '/'), getJ('/api/assets/' + L.results + '/')]);
+  const P = blk.data.parties, [x0, , x1, y1] = G.bbox, W = 700, k = W / (x1 - x0), H = Math.round((y1 - G.bbox[1]) * k);
+  const ring = r => { let d = '', lx = 1e9, ly = 1e9, n = 0; for (const [x, y] of r) { const px = Math.round((x - x0) * k * 2) / 2, py = Math.round((y1 - y) * k * 2) / 2; if (Math.abs(px - lx) + Math.abs(py - ly) < 0.9) continue; d += (n++ ? 'L' : 'M') + px + ' ' + py; lx = px; ly = py; } return n > 2 ? d + 'Z' : ''; };
+  const feats = G.features.map(f => { const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]; return {id: f.id, d: polys.map(p => ring(p[0])).join('')}; }).filter(f => f.d);
+  const units = {};
+  for (const id in R.units) { const u = R.units[id], gv = {}; let tot = 0, best = -1, bv = 0; const pv = [];
+    R.parties.forEach((pk, i) => { const v = u[i + 3] || 0; if (!v) return; tot += v; pv.push([pk, v]); if (v > bv) { bv = v; best = pk; } const gs = (P[pk] && P[pk].groups && P[pk].groups.length) ? P[pk].groups : ['unknown']; gs.forEach(g => gv[g] = (gv[g] || 0) + v / gs.length); });
+    if (!tot) continue;
+    const gw = Object.entries(gv).sort((a, b) => b[1] - a[1]);
+    units[id] = {name: u[0], turnout: u[1] ? u[2] / u[1] * 100 : null, tot, win: best, winShare: bv / tot * 100, gwin: gw[0][0], gshare: Object.fromEntries(gw.map(([g, v]) => [g, v / tot * 100])), parties: pv.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([pk, v]) => [pk, v / tot * 100])};
+  }
+  const insets = (G.insets || []).map(b => [(b[0] - x0) * k, (y1 - b[3]) * k, (b[2] - b[0]) * k, (b[3] - b[1]) * k]);
+  return (ATL.cache[key] = {W, H, feats, units, P, insets, date: blk.data.election.date, texts: blk.texts});
+}
+const ramp = (c, t) => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = v => Math.round(242 + (v - 242) * t); return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')'; };
+function atlasFill(D, id) {
+  const u = D.units[id]; if (!u) return '#eceef1';
+  if (ATL.mode === 'winner') return (D.P[u.win] || {}).color || '#ccc';
+  if (ATL.mode === 'group') return gcol(u.gwin);
+  if (ATL.mode === 'share') return ramp(gcol(ATL.grp), Math.min(1, (u.gshare[ATL.grp] || 0) / 50));
+  if (ATL.mode === 'turnout') return u.turnout == null ? '#eceef1' : ramp('#215B8F', Math.max(0, Math.min(1, (u.turnout - 30) / 50)));
+}
+const plab = (D, pk) => (D.P[pk] || {}).label || pk.split(':')[1];
+async function renderMap() {
+  const ctr = $('#mctl');
+  ctr.innerHTML = '<div class="seg" id="mlev">' + LEVELS.map(l => '<button data-v="' + l[0] + '"' + (l[0] === ATL.level ? ' class="on"' : '') + '>' + l[1] + '</button>').join('') + '</div>' +
+    '<div class="seg" id="mmode">' + MODES.map(m => '<button data-v="' + m[0] + '"' + (m[0] === ATL.mode ? ' class="on"' : '') + '>' + m[1] + '</button>').join('') + '</div>' +
+    (ATL.mode === 'share' ? '<select id="mgrp">' + GORDER.slice(0, 9).map(g => '<option value="' + g + '"' + (g === ATL.grp ? ' selected' : '') + '>' + glab(g) + ' (' + GROUPS[g].n + ')</option>').join('') + '</select>' : '');
+  ctr.querySelectorAll('#mlev button').forEach(b => b.onclick = () => { ATL.level = b.dataset.v; ATL.sel = null; renderMap(); });
+  ctr.querySelectorAll('#mmode button').forEach(b => b.onclick = () => { ATL.mode = b.dataset.v; renderMap(); });
+  const sg = $('#mgrp'); if (sg) sg.onchange = () => { ATL.grp = sg.value; renderMap(); };
+  if (!$('#map svg')) $('#map').innerHTML = '<p class="hint">Chargement de la carte…</p>';
+  let D;
+  try { D = await atlasLoad(ATL.el, ATL.level); ATL.ok = true; }
+  catch (e) { console.warn('[observatoire] atlas assets unreachable, country fallback', e); ATL.ok = false; $('#mctl').innerHTML = ''; MODE = ATL.el; renderMapFallback(); return; }
+  $('#mdek').textContent = {winner: 'Parti arrivé en tête dans chaque région', group: 'Groupe du Parlement européen dont les partis recueillent le plus de voix dans chaque région', share: 'Part des voix recueillie par les partis du groupe ' + glab(ATL.grp) + ', par région', turnout: 'Participation, en % des inscrits'}[ATL.mode] + (ATL.el === 'nat' ? ', aux dernières élections législatives de chaque État membre.' : ', aux élections européennes de juin 2024.');
+  // legend
+  if (ATL.mode === 'winner') { const c = {}; for (const id in D.units) c[D.units[id].win] = (c[D.units[id].win] || 0) + 1; const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    $('#mleg').innerHTML = top.map(([pk]) => '<span><i style="background:' + ((D.P[pk] || {}).color || '#ccc') + '"></i>' + plab(D, pk) + ' <em>' + (pk.split(':')[0] === 'EL' ? 'GR' : pk.split(':')[0]) + '</em></span>').join('');
+  } else if (ATL.mode === 'group') { const present = new Set(Object.values(D.units).map(u => u.gwin)); $('#mleg').innerHTML = GORDER.filter(g => present.has(g)).map(g => '<span><i style="background:' + gcol(g) + '"></i>' + glab(g) + '</span>').join(''); }
+  else { const c = ATL.mode === 'share' ? gcol(ATL.grp) : '#215B8F', lo = ATL.mode === 'share' ? '0' : '30', hi = ATL.mode === 'share' ? '50 % et plus' : '80 % et plus';
+    $('#mleg').innerHTML = '<span class="ramp">' + lo + ' <i style="background:linear-gradient(90deg,' + ramp(c, 0) + ',' + c + ')"></i> ' + hi + '</span>'; }
+  let s = '<svg viewBox="0 0 ' + D.W + ' ' + D.H + '" class="atl ' + ATL.level + '">';
+  D.feats.forEach(f => s += '<path d="' + f.d + '" fill="' + atlasFill(D, f.id) + '" data-id="' + f.id + '"' + (f.id === ATL.sel ? ' class="sel"' : '') + '/>');
+  s += D.insets.map(r => '<rect x="' + r[0].toFixed(1) + '" y="' + r[1].toFixed(1) + '" width="' + r[2].toFixed(1) + '" height="' + r[3].toFixed(1) + '" fill="none" stroke="#c9ced6" stroke-width=".6"/>').join('') + '</svg>';
+  $('#map').innerHTML = s;
+  const svg = $('#map svg');
+  svg.addEventListener('mousemove', ev => { const p = ev.target.closest('path'); if (!p) return untip(); const u = D.units[p.dataset.id]; if (!u) return untip();
+    tip(ev, '<b>' + u.name + '</b>' + NAMES[p.dataset.id.slice(0, 2)] + '<div><i style="background:' + ((D.P[u.win] || {}).color) + '"></i>' + plab(D, u.win) + '<span>' + pct(u.winShare) + '</span></div>' + (ATL.mode === 'share' ? '<div><i style="background:' + gcol(ATL.grp) + '"></i>' + glab(ATL.grp) + '<span>' + pct(u.gshare[ATL.grp] || 0) + '</span></div>' : '') + (u.turnout ? '<div>Participation<span>' + pct(u.turnout) + '</span></div>' : '')); });
+  svg.addEventListener('mouseleave', untip);
+  svg.addEventListener('click', ev => { const p = ev.target.closest('path'); if (!p) return; ATL.sel = p.dataset.id; svg.querySelectorAll('path.sel').forEach(q => q.classList.remove('sel')); p.classList.add('sel'); p.parentNode.appendChild(p); atlasDetail(D); });
+  atlasDetail(D);
+  $('#msrc').textContent = 'Source : BLUE_DB (GEG), via l’API de l’observatoire. Outil complet : electionatlas.eu';
+}
+function atlasDetail(D) {
+  const id = ATL.sel, u = id && D.units[id];
+  if (!u) { $('#detail').innerHTML = '<p class="hint">Cliquez sur une région pour voir le détail des résultats.</p><p class="sub">' + Object.keys(D.units).length + ' unités, ' + LEVELS.find(l => l[0] === ATL.level)[1].toLowerCase() + '.</p>'; return; }
+  const cc = id.slice(0, 2), date = ATL.el === 'nat' ? LASTNAT[cc] : '2024-06-09';
+  let h = '<h4>' + u.name + '</h4><p class="s">' + (ATL.level === 'NUTS0' ? '' : NAMES[cc] + ', ') + (ATL.el === 'nat' ? 'législatives du ' : 'européennes du ') + fdate(date) + (u.turnout ? ' – participation ' + pct(u.turnout) : '') + '</p>';
+  h += '<div class="prows">' + u.parties.map(([pk, v]) => { const p = D.P[pk] || {}, g = (p.groups || ['unknown'])[0]; return '<div class="pr"><span class="pn"><i style="background:' + (p.color || '#ccc') + '"></i><b>' + plab(D, pk) + '</b><small>' + glab(g) + '</small></span><span class="pv">' + pct(v) + '</span><span class="pbar"><i style="width:' + Math.min(100, v * 1.6) + '%;background:' + (p.color || '#ccc') + '"></i></span></div>'; }).join('') + '</div>';
+  h += '<a class="btn" href="' + pageUrl(cc) + '">Voir la page de ' + DE_NAMES[cc] + ' →</a>';
+  $('#detail').innerHTML = h;
+}
+
 // ---------- 4. Carte ----------
 let MODE = 'nat', SEL = 'ES';
 const winG = cc => MODE === 'nat' ? NATMAP[cc][2] : EUWIN[cc];
-function renderMap() {
+function renderMapFallback() {
   $('#mdek').textContent = MODE === 'nat' ? 'Parti arrivé en tête aux dernières élections législatives de chaque État membre, coloré selon son groupe au Parlement européen.' : 'Groupe du Parlement européen dont les partis sont arrivés en tête aux élections européennes de juin 2024, dans chaque État membre.';
   const present = GORDER.filter(g => Object.keys(NAMES).some(cc => winG(cc) === g));
   $('#mleg').innerHTML = present.map(g => { const n = Object.keys(NAMES).filter(cc => winG(cc) === g).length; return '<span><i style="background:' + gcol(g) + '"></i>' + glab(g) + ' (' + n + ')</span>'; }).join('');
@@ -706,7 +788,7 @@ function renderMap() {
   $('#map').querySelectorAll('[data-cc]').forEach(p => { const cc = p.dataset.cc;
     p.addEventListener('mousemove', ev => tip(ev, '<b>' + NAMES[cc] + '</b>' + (MODE === 'nat' ? NATMAP[cc][0] + ' ' + pct(NATMAP[cc][3]) + '<br>groupe ' + glab(NATMAP[cc][2]) : 'En tête : ' + glab(EUWIN[cc]))));
     p.addEventListener('mouseleave', untip);
-    p.addEventListener('click', () => { SEL = cc; renderMap(); }); });
+    p.addEventListener('click', () => { SEL = cc; renderMapFallback(); }); });
   renderDetail();
 }
 function renderDetail() {
@@ -740,9 +822,9 @@ function render27() {
 
 // ---------- wiring ----------
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; $('#tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderTab(); });
-$('#mtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; MODE = b.dataset.m; $('#mtabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderMap(); });
-$('#sort27').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SORT = b.dataset.s; $('#sort27').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render27(); });
-function renderAll() { renderNext(); renderKpis(); renderTab(); renderAside(); renderMap(); render27(); }
+$('#mtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ATL.el = MODE = b.dataset.m; ATL.sel = null; $('#mtabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderMap(); });
+if ($('#sort27')) $('#sort27').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SORT = b.dataset.s; $('#sort27').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render27(); });
+function renderAll() { renderNext(); renderTab(); renderAside(); if (ATL.ok !== true) renderMap(); }
 renderAll();
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (TAB === 'polls') renderTab(); }, 150); });
 
