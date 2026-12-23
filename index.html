@@ -216,7 +216,7 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
   <div class="crumb"><span class="arr">←</span>Observatoire électoral</div>
   <h1>France</h1>
   <p>— Depuis les législatives anticipées des 30 juin et 7 juillet 2024, aucun groupe ne dispose de la majorité absolue à l'Assemblée nationale. Sébastien Lecornu (Renaissance) est Premier ministre depuis le 9 septembre 2025.</p>
-  <p>— Le premier tour de l'élection présidentielle aura lieu le 18 avril 2027 ; Emmanuel Macron ne peut pas se représenter.</p>
+  <p>— Le premier tour de l'élection présidentielle aura lieu le 11 avril 2027 ; Emmanuel Macron ne peut pas se représenter.</p>
 </div></header>
 
 <main class="wrap">
@@ -241,7 +241,7 @@ select{font:600 13px var(--sans);padding:8px 10px;border:1px solid var(--rule);b
       <div id="who"></div>
       <details class="govs"><summary>Les gouvernements depuis 2017</summary><div class="gl" id="govs"></div></details>
       <div class="cal"><h3>À venir</h3>
-        <div class="ev"><div class="d">18<small>avr. 2027</small></div><div class="t">Présidentielle, 1<sup>er</sup> tour<small>Second tour le 2 mai</small></div></div>
+        <div class="ev"><div class="d">11<small>avr. 2027</small></div><div class="t">Présidentielle, 1<sup>er</sup> tour<small>Second tour le 25 avril</small></div></div>
         <div class="ev"><div class="d">2028<small>sept.</small></div><div class="t">Sénatoriales<small>Renouvellement de la série 2</small></div></div>
         <div class="ev"><div class="d">2029<small>juin</small></div><div class="t">Législatives<small>Au plus tard, sauf dissolution</small></div></div>
       </div>
@@ -304,8 +304,8 @@ const LEG = dataset(D.parties, D.trend, D.polls), PRES = dataset(D.pres.parties,
 let pmode = 'pres';
 const firstOf = (S, k) => (S.trend.find(t => t.v[k] != null) || S.trend[0]).v[k];
 const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-let NEXT = { d: '2027-04-18', lab: 'Présidentielle, 18 avril 2027' };
-let PRESD = '2027-04-18';
+let NEXT = { d: '2027-04-11', lab: 'Présidentielle, 11 avril 2027' };
+let PRESD = '2027-04-11';
 const pdays = () => Math.max(0, Math.round((new Date(PRESD + 'T00:00:00') - today) / 864e5));
 const jdays = () => Math.round((new Date(NEXT.d + 'T00:00:00') - today) / 864e5);
 const FC = {"asOf":"2026-11-30","sims":20000,"items":[["Arthaud","Nathalie Arthaud","#E32831",0.0001,0.0002],["Mélenchon","Jean-Luc Mélenchon","#C9242F",0.0882,0.6431],["Roussel","Fabien Roussel","#E4002B",0.0006,0.0016],["Ruffin","François Ruffin","#523C89",0.0005,0.0016],["Glucksmann","Raphaël Glucksmann","#E8738F",0.0933,0.1689],["Hollande","François Hollande","#E30040",0.0017,0.0027],["Philippe","Édouard Philippe","#2E9BD6",0.0517,0.0926],["Attal","Gabriel Attal","#D9A800",0.0043,0.008],["Villepin","Dominique de Villepin","#7A6FA8",0.0001,0.0003],["Lisnard","David Lisnard","#8C6D62",0.0504,0.0692],["Retailleau","Bruno Retailleau","#4A62B8",0.0114,0.0226],["Le Pen","Marine Le Pen","#0D3B66",0.6431,0.9059],["Bardella","Jordan Bardella","#3F6E9E",0.051,0.0738],["Zemmour","Éric Zemmour","#4B3B6E",0.0029,0.0072],["Dupont-Aignan","Nicolas Dupont-Aignan","#0087CD",0.001,0.0022]]};
